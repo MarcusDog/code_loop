@@ -1,0 +1,39 @@
+bash,983029 ./code-loop -R 20260301_194334_nkwx --dashboard
+  `-python3,983031 - nvidia/moonshotai/kimi-k2.5 /home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/iter_013_raw.txt...
+      `-opencode,983032 run -m nvidia/moonshotai/kimi-k2.5 -f ...
+          |-opencode,983944 run /home/tian/.local/share/opencode/bin/node_modules/bash-language-server/out/cli.js start
+          |   |-{opencode},983945
+          |   |-{opencode},983964
+          |   |-{opencode},983965
+          |   |-{opencode},983966
+          |   |-{opencode},983967
+          |   |-{opencode},983968
+          |   |-{opencode},983969
+          |   |-{opencode},983970
+          |   |-{opencode},983971
+          |   |-{opencode},989918
+          |   |-{opencode},989919
+          |   |-{opencode},989920
+          |   |-{opencode},989921
+          |   |-{opencode},989922
+          |   |-{opencode},989923
+          |   `-{opencode},989924
+          |-{opencode},983044
+          |-{opencode},983045
+          |-{opencode},983046
+          |-{opencode},983047
+          |-{opencode},983057
+          |-{opencode},983075
+          |-{opencode},983076
+          |-{opencode},983080
+          |-{opencode},983081
+          |-{opencode},998386
+          |-{opencode},998387
+          |-{opencode},998388
+          |-{opencode},998389
+          |-{opencode},998390
+          |-{opencode},998391
+          |-{opencode},998392
+          |-{opencode},998393
+          |-{opencode},998494
+          `-{opencode},998736

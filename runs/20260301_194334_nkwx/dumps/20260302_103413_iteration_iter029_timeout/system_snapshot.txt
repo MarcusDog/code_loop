@@ -1,0 +1,15 @@
+date: 2026-03-02 10:34:13
+uptime:
+ 10:34:13 up 1 day, 12:52,  2 users,  load average: 2.83, 3.00, 2.98
+
+loadavg:
+2.83 3.00 2.98 4/937 1277196
+
+memory:
+               total        used        free      shared  buff/cache   available
+Mem:           9.7Gi       6.0Gi       1.7Gi        15Mi       2.2Gi       3.7Gi
+Swap:             0B          0B          0B
+
+disk:
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdc       1007G   80G  877G   9% /

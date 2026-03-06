@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>code-loop Dashboard</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #c9d1d9; --text-dim: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --red: #f85149; --yellow: #d29922;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'SF Mono', 'Fira Code', monospace; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 16px; color: var(--accent); }
+  .header .status { font-size: 13px; }
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .status-running { background: var(--green); animation: pulse 2s infinite; }
+  .status-stopped { background: var(--red); }
+  .status-unknown { background: var(--yellow); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 24px; max-height: calc(100vh - 200px); }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .panel-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .panel-body { padding: 12px 16px; max-height: 300px; overflow-y: auto; font-size: 13px; line-height: 1.6; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 24px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; text-align: center; }
+  .stat-value { font-size: 24px; font-weight: bold; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; margin-top: 4px; }
+
+  .log-line { padding: 2px 0; border-bottom: 1px solid rgba(48,54,61,0.3); word-break: break-all; }
+  .log-line .ts { color: var(--text-dim); }
+  .log-line .level-ERROR { color: var(--red); }
+  .log-line .level-WARN { color: var(--yellow); }
+  .log-line .level-ITER { color: var(--green); }
+  .log-line .level-REVIEW { color: var(--accent); }
+
+  .feedback-bar { padding: 12px 24px; background: var(--surface); border-top: 1px solid var(--border); display: flex; gap: 8px; position: fixed; bottom: 0; left: 0; right: 0; }
+  .feedback-bar input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-family: inherit; font-size: 13px; }
+  .feedback-bar button { background: var(--accent); color: #000; border: none; border-radius: 6px; padding: 8px 16px; cursor: pointer; font-weight: bold; font-size: 13px; }
+  .feedback-bar button:hover { opacity: 0.85; }
+
+  .iter-list { list-style: none; }
+  .iter-list li { padding: 4px 0; cursor: pointer; color: var(--accent); }
+  .iter-list li:hover { text-decoration: underline; }
+
+  @media (max-width: 768px) {
+    .grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>code-loop Dashboard v2.0</h1>
+  <div class="status">
+    <span class="status-dot status-unknown" id="statusDot"></span>
+    <span id="statusText">Connecting...</span>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat"><div class="stat-value" id="statIter">-</div><div class="stat-label">Iteration</div></div>
+  <div class="stat"><div class="stat-value" id="statEngine">-</div><div class="stat-label">Engine</div></div>
+  <div class="stat"><div class="stat-value" id="statSuccess">-</div><div class="stat-label">Success</div></div>
+  <div class="stat"><div class="stat-value" id="statTime">-</div><div class="stat-label">Runtime</div></div>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <div class="panel-title">Event Log (Live)</div>
+    <div class="panel-body" id="logPanel"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Iterations</div>
+    <div class="panel-body" id="iterPanel"><ul class="iter-list" id="iterList"></ul></div>
+  </div>
+</div>
+
+<div class="feedback-bar">
+  <input type="text" id="feedbackInput" placeholder="Type feedback for next iteration... (Enter to send)" />
+  <button onclick="sendFeedback()">Send</button>
+</div>
+
+<script>
+const API = '';
+let ws;
+
+function formatTime(s) {
+  if (!s || s < 0) return '--:--';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return h > 0 ? `${h}h${m}m` : `${m}m${sec}s`;
+}
+
+function updateStatus(data) {
+  const dot = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  const status = data.status || 'unknown';
+
+  dot.className = 'status-dot status-' + (status === 'running' ? 'running' : status === 'stopped' ? 'stopped' : 'unknown');
+  text.textContent = `${status} | ${data.engine || '-'} | ${data.iteration_model || '-'}`;
+
+  document.getElementById('statIter').textContent = data.total_rounds > 0
+    ? `${data.current_iter}/${data.total_rounds}` : `#${data.current_iter || 0}`;
+  document.getElementById('statEngine').textContent = data.engine || '-';
+  document.getElementById('statSuccess').textContent = `${data.success_count || 0}/${(data.success_count || 0) + (data.fail_count || 0)}`;
+  document.getElementById('statTime').textContent = formatTime(data.total_time_seconds);
+}
+
+function addLogLine(line) {
+  const panel = document.getElementById('logPanel');
+  const div = document.createElement('div');
+  div.className = 'log-line';
+
+  const match = line.match(/\[(.+?)\] \[(.+?)\] (.+)/);
+  if (match) {
+    div.innerHTML = `<span class="ts">${match[1]}</span> <span class="level-${match[2]}">[${match[2]}]</span> ${match[3]}`;
+  } else {
+    div.textContent = line;
+  }
+
+  panel.appendChild(div);
+  panel.scrollTop = panel.scrollHeight;
+
+  // Keep max 500 lines
+  while (panel.children.length > 500) panel.removeChild(panel.firstChild);
+}
+
+async function loadInitialData() {
+  try {
+    const [statusRes, logsRes, itersRes] = await Promise.all([
+      fetch(API + '/api/status'), fetch(API + '/api/logs?lines=200'), fetch(API + '/api/iterations')
+    ]);
+    const status = await statusRes.json();
+    const logs = await logsRes.json();
+    const iters = await itersRes.json();
+
+    updateStatus(status);
+    (logs.logs || []).forEach(addLogLine);
+
+    const list = document.getElementById('iterList');
+    list.innerHTML = '';
+    (iters.iterations || []).reverse().forEach(it => {
+      const li = document.createElement('li');
+      li.textContent = it.name;
+      li.onclick = () => viewIteration(it.name);
+      list.appendChild(li);
+    });
+  } catch (e) { console.error('Init error:', e); }
+}
+
+async function viewIteration(name) {
+  try {
+    const res = await fetch(API + `/api/iteration/${name}`);
+    const data = await res.json();
+    const panel = document.getElementById('iterPanel');
+    panel.innerHTML = `<div style="white-space:pre-wrap;font-size:12px">${escapeHtml(data.content || 'Empty')}</div>
+      <div style="margin-top:8px"><a href="#" onclick="loadInitialData();return false" style="color:var(--accent)">Back to list</a></div>`;
+  } catch (e) { console.error(e); }
+}
+
+function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws/logs`);
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'log') addLogLine(msg.data);
+    if (msg.type === 'status') updateStatus(msg.data);
+  };
+  ws.onclose = () => setTimeout(connectWS, 3000);
+  ws.onerror = () => ws.close();
+}
+
+async function sendFeedback() {
+  const input = document.getElementById('feedbackInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  try {
+    await fetch(API + '/api/feedback', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: msg})
+    });
+    input.value = '';
+    addLogLine(`[${new Date().toLocaleTimeString()}] [FEEDBACK] User: ${msg}`);
+  } catch (e) { console.error(e); }
+}
+
+document.getElementById('feedbackInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendFeedback();
+});
+
+loadInitialData();
+connectWS();
+// Refresh status every 10s
+setInterval(async () => {
+  try {
+    const res = await fetch(API + '/api/status');
+    updateStatus(await res.json());
+  } catch (_) {}
+}, 10000);
+</script>
+</body>
+</html>

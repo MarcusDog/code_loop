@@ -1,0 +1,200 @@
++Examples:
++    $(basename "$0") --help              # Show help
++    $(basename "$0") hadoop              # Rollback Hadoop only
++    $(basename "$0")                     # Rollback all components
++
++Note: Rollback will:
++  - Stop running processes
++  - Remove environment variables from /etc/profile and ~/.bashrc
++  - Delete installation directories
++
++EOF
++}
++
+ # Initialize rollback logging
+ log_init "${ROLLBACK_LOG}"
+ 
+ # Read rollback state file
+
+
+→ Read ../bigdata_env/scripts/rollback.sh [offset=300, limit=30]
+→ Read ../bigdata_env/scripts/rollback.sh [offset=330, limit=30]
+
+← Edit ../bigdata_env/scripts/rollback.sh
+Index: /home/tian/clawdbot/work/bigdata_env/scripts/rollback.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/scripts/rollback.sh
++++ /home/tian/clawdbot/work/bigdata_env/scripts/rollback.sh
+@@ -338,11 +338,29 @@
+     fi
+     
+     log_init "${ROLLBACK_LOG}"
+     
+-    # If component specified as argument, rollback only that component
+-    if [[ $# -gt 0 ]]; then
+-        FAILED_COMPONENT="$1"
+-    fi
+-    
++    # Parse arguments
++    while [[ $# -gt 0 ]]; do
++        case "$1" in
++            -h|--help)
++                show_help
++                exit 0
++                ;;
++            -v|--version)
++                echo "Big Data Components Rollback Script v1.0.0"
++                exit 0
++                ;;
++            -*)
++                log_error "Unknown option: $1"
++                show_help
++                exit 1
++                ;;
++            *)
++                FAILED_COMPONENT="$1"
++                shift
++                ;;
++        esac
++    done
++
+     do_rollback
+ fi
+
+
+$ cd /home/tian/clawdbot/work/bigdata_env && ./scripts/rollback.sh --help 2>&1
+Rollback Script for Big Data Components
+
+Usage: rollback.sh [OPTIONS] [COMPONENT]
+
+Options:
+    -h, --help      Show this help message
+    -v, --version   Show version information
+
+Components:
+    java            Rollback Java installation
+    hadoop          Rollback Hadoop installation
+    spark           Rollback Spark installation
+    hive            Rollback Hive installation
+    kafka           Rollback Kafka installation
+    zookeeper       Rollback ZooKeeper installation
+    hbase           Rollback HBase installation
+    flink           Rollback Flink installation
+
+Examples:
+    rollback.sh --help              # Show help
+    rollback.sh hadoop              # Rollback Hadoop only
+    rollback.sh                     # Rollback all components
+
+Note: Rollback will:
+  - Stop running processes
+  - Remove environment variables from /etc/profile and ~/.bashrc
+  - Delete installation directories
+
+$ ls -la /home/tian/clawdbot/work/bigdata_env/config/
+total 12
+drwxr-xr-x 2 tian tian 4096 Mar  1 20:14 .
+drwxrwxr-x 6 tian tian 4096 Mar  1 20:35 ..
+-rw-r--r-- 1 tian tian 3938 Mar  1 20:14 components.yaml
+
+$ ls -la /home/tian/clawdbot/work/bigdata_env/ | grep -E "(env\.template|components\.yaml)"
+
+$ ls -la /home/tian/clawdbot/work/bigdata_env/scripts/pre-check.sh 2>&1
+ls: cannot access '/home/tian/clawdbot/work/bigdata_env/scripts/pre-check.sh': No such file or directory
+
+← Write ../bigdata_env/scripts/pre-check.sh
+Wrote file successfully.
+
+$ chmod +x /home/tian/clawdbot/work/bigdata_env/scripts/pre-check.sh && /home/tian/clawdbot/work/bigdata_env/scripts/pre-check.sh 2>&1
+Running environment pre-check...
+
+[INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+[INFO] Running environment pre-check...
+[INFO] Detected OS: Ubuntu 24
+[SUCCESS] Bash version: 5.2.21(1)-release
+[SUCCESS] Java found: 1.8.0_472
+[INFO] Total memory: 9GB
+[WARN] Recommended minimum 50GB free disk space
+[SUCCESS] wget is available
+[SUCCESS] curl is available
+[SUCCESS] tar is available
+[SUCCESS] unzip is available
+[SUCCESS] Pre-check completed
+
+→ Read ../bigdata_env/README.md [limit=100]
+
+$ cd /home/tian/clawdbot/work/bigdata_env && ./install.sh --help 2>&1
+[INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+Big Data Components Auto-Installation Script
+
+Usage: install.sh [OPTIONS] [COMPONENT]
+
+Options:
+    -h, --help              Show this help message
+    -c, --check             Run environment pre-check only
+    -a, --all               Install all components
+  -d, --dir DIR       Set installation directory (default: /opt/bigdata)
+  --dry-run           Simulate installation without making changes
+  -v, --version       Show script version
+
+Components:
+    java                    Install OpenJDK
+    hadoop                  Install Apache Hadoop
+    spark                   Install Apache Spark
+    hive                    Install Apache Hive
+    kafka                   Install Apache Kafka
+    zookeeper               Install Apache ZooKeeper
+    hbase                   Install Apache HBase
+    flink                   Install Apache Flink
+
+Examples:
+    install.sh --check                # Check environment
+    install.sh hadoop                 # Install Hadoop only
+    install.sh --all                  # Install all components
+    install.sh -d /data/bigdata spark # Install Spark to custom dir
+install.sh --dry-run java      # Dry run Java installation
+
+$ cd /home/tian/clawdbot/work/bigdata_env && ls -la scripts/ logs/ 2>&1
+logs/:
+total 120
+drwxr-xr-x 2 tian tian 4096 Mar  1 23:30 .
+drwxrwxr-x 6 tian tian 4096 Mar  1 20:35 ..
+-rw-r--r-- 1 tian tian  188 Mar  1 20:23 install_20260301_202351.log
+-rw-r--r-- 1 tian tian  728 Mar  1 20:26 install_20260301_202613.log
+-rw-r--r-- 1 tian tian  127 Mar  1 20:37 install_20260301_203727.log
+-rw-r--r-- 1 tian tian  127 Mar  1 20:54 install_20260301_205449.log
+-rw-r--r-- 1 tian tian  127 Mar  1 21:02 install_20260301_210229.log
+-rw-r--r-- 1 tian tian  127 Mar  1 21:42 install_20260301_214215.log
+-rw-r--r-- 1 tian tian  127 Mar  1 21:52 install_20260301_215211.log
+-rw-r--r-- 1 tian tian  127 Mar  1 22:08 install_20260301_220834.log
+-rw-r--r-- 1 tian tian  127 Mar  1 22:23 install_20260301_222312.log
+-rw-r--r-- 1 tian tian  728 Mar  1 22:30 install_20260301_223012.log
+-rw-r--r-- 1 tian tian  127 Mar  1 22:51 install_20260301_225137.log
+-rw-r--r-- 1 tian tian 1767 Mar  1 22:53 install_20260301_225359.log
+-rw-r--r-- 1 tian tian  305 Mar  1 22:56 install_20260301_225650.log
+-rw-r--r-- 1 tian tian 4674 Mar  1 22:59 install_20260301_225938.log
+-rw-r--r-- 1 tian tian 1767 Mar  1 23:04 install_20260301_230438.log
+-rw-r--r-- 1 tian tian 1779 Mar  1 23:06 install_20260301_230626.log
+-rw-r--r-- 1 tian tian 1773 Mar  1 23:06 install_20260301_230632.log
+-rw-r--r-- 1 tian tian 1767 Mar  1 23:15 install_20260301_231553.log
+-rw-r--r-- 1 tian tian  728 Mar  1 23:17 install_20260301_231717.log
+-rw-r--r-- 1 tian tian 4674 Mar  1 23:17 install_20260301_231755.log
+-rw-r--r-- 1 tian tian  728 Mar  1 23:28 install_20260301_232849.log
+-rw-r--r-- 1 tian tian  127 Mar  1 23:30 install_20260301_233005.log
+-rw-r--r-- 1 tian tian  739 Mar  1 23:19 rollback_20260301_231906.log
+-rw-r--r-- 1 tian tian    0 Mar  1 23:25 rollback_20260301_232518.log
+-rw-r--r-- 1 tian tian  240 Mar  1 21:31 status-check_20260301_213110.log
+-rw-r--r-- 1 tian tian    0 Mar  1 21:31 status-check_20260301_213132.log
+-rw-r--r-- 1 tian tian  240 Mar  1 23:07 status-check_20260301_230753.log
+-rw-r--r-- 1 tian tian  240 Mar  1 23:18 status-check_20260301_231853.log
+
+scripts/:
+total 44
+drwxr-xr-x 2 tian tian  4096 Mar  1 23:28 .
+drwxrwxr-x 6 tian tian  4096 Mar  1 20:35 ..
+-rwxr-xr-x 1 tian tian  1534 Mar  1 23:28 pre-check.sh
+-rwxr-xr-x 1 tian tian 10914 Mar  1 23:24 rollback.sh
+-rwxr-xr-x 1 tian tian 17869 Mar  1 21:30 status-check.sh
+

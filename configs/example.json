@@ -1,0 +1,17 @@
+{
+  "workdir": "/path/to/your/project",
+  "req": "Optimize this project's code for performance and readability",
+  "engine": "opencode",
+  "iteration_model": "nvidia/moonshotai/kimi-k2.5",
+  "review_model": "nvidia/moonshotai/kimi-k2.5",
+  "claude_model": "sonnet",
+  "auto": false,
+  "rounds": 10,
+  "wait_seconds": 60,
+  "continuous": false,
+  "dashboard": false,
+  "dashboard_port": 8765,
+  "skip_arch": false,
+  "skip_spec": false,
+  "timeout_seconds": 1200
+}

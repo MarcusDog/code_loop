@@ -1,0 +1,50 @@
+bash,1125387 ./code-loop -R 20260301_194334_nkwx --dashboard
+  `-python3,1125389 - nvidia/moonshotai/kimi-k2.5 /home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/iter_020_raw.txt...
+      `-opencode,1125390 run -m nvidia/moonshotai/kimi-k2.5 -f ...
+          |-opencode,1126810 run /home/tian/.local/share/opencode/bin/node_modules/bash-language-server/out/cli.js start
+          |   |-{opencode},1126879
+          |   |-{opencode},1126880
+          |   |-{opencode},1126922
+          |   |-{opencode},1126923
+          |   |-{opencode},1126924
+          |   |-{opencode},1126925
+          |   |-{opencode},1126926
+          |   |-{opencode},1126927
+          |   |-{opencode},1147094
+          |   |-{opencode},1147095
+          |   |-{opencode},1147096
+          |   |-{opencode},1147097
+          |   |-{opencode},1147098
+          |   |-{opencode},1147099
+          |   |-{opencode},1147100
+          |   `-{opencode},1147101
+          |-opencode,1127019 run/home/tian/.local/share/opencode/bin/node_modules/yaml-language-server/out/server/src/server.j
+          |   |-{opencode},1127085
+          |   |-{opencode},1127086
+          |   |-{opencode},1147086
+          |   |-{opencode},1147087
+          |   |-{opencode},1147088
+          |   |-{opencode},1147089
+          |   |-{opencode},1147090
+          |   |-{opencode},1147091
+          |   |-{opencode},1147092
+          |   `-{opencode},1147093
+          |-{opencode},1125391
+          |-{opencode},1125416
+          |-{opencode},1125417
+          |-{opencode},1125418
+          |-{opencode},1125419
+          |-{opencode},1125439
+          |-{opencode},1125448
+          |-{opencode},1125449
+          |-{opencode},1125468
+          |-{opencode},1125469
+          |-{opencode},1125470
+          |-{opencode},1125471
+          |-{opencode},1145278
+          |-{opencode},1145284
+          |-{opencode},1145300
+          |-{opencode},1145301
+          |-{opencode},1145302
+          |-{opencode},1145303
+          `-{opencode},1145304

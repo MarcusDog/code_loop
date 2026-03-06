@@ -1,0 +1,17 @@
+{
+  "workdir": "/home/tian/clawdbot/work/bigdata_env",
+  "req": "开发一套大数据组件自动安装脚本，实现 Hadoop、Spark、Hive、Kafka、ZooKeeper、HBase、Flink 等组件的一键式安装部署。支持：1) 单组件安装和全量安装 2) 环境依赖检测（Java、内存、磁盘）3) 配置文件模板化生成 4) 安装进度显示和日志记录 5) 安装失败自动回滚 6) 组件状态验证（进程/端口检测）7) README.md 完整使用说明。目标平台：CentOS 7+ / Ubuntu 18.04+，Shell Bash 4.0+",
+  "engine": "opencode",
+  "iteration_model": "nvidia/moonshotai/kimi-k2.5",
+  "review_model": "nvidia/moonshotai/kimi-k2.5",
+  "claude_model": "sonnet",
+  "auto": true,
+  "rounds": 0,
+  "wait_seconds": 10,
+  "continuous": true,
+  "dashboard": true,
+  "dashboard_port": 8765,
+  "skip_arch": false,
+  "skip_spec": true,
+  "timeout_seconds": 1200
+}

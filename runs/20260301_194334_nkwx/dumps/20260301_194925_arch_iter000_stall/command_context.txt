@@ -1,0 +1,8 @@
+command: engine_run nvidia/moonshotai/kimi-k2.5 [2 args]
+
+task_message:
+请阅读附件中的 SPEC，生成详细的系统架构文档
+
+attachments:
+/home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/.arch_prompt_temp.md
+

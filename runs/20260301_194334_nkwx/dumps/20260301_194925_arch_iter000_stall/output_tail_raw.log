@@ -1,0 +1,48 @@
+[0m
+[0m
+> build · moonshotai/kimi-k2.5
+[0m$ [0mls -la /home/tian/clawdbot/work/code_loop/total 64
+drwxr-xr-x  7 tian tian  4096 Mar  1 19:43 .
+drwxr-xr-x 13 tian tian  4096 Mar  1 16:22 ..
+-rw-r--r--  1 tian tian 11990 Mar  1 16:07 README.md
+-rwxr-xr-x  1 tian tian 20212 Mar  1 19:43 code-loop
+drwxr-xr-x  2 tian tian  4096 Mar  1 19:40 configs
+drwxr-xr-x  4 tian tian  4096 Mar  1 16:45 dashboard
+drwxr-xr-x  2 tian tian  4096 Mar  1 19:41 engines
+-rwxr-xr-x  1 tian tian  3356 Mar  1 14:10 install.sh
+drwxr-xr-x  3 tian tian  4096 Mar  1 19:42 lib
+drwxr-xr-x  5 tian tian  4096 Mar  1 19:43 runs
+
+[0m
+
+[0m$ [0mls -la /home/tian/clawdbot/work/code_loop/lib/ /home/tian/clawdbot/work/code_loop/configs/ /home/tian/clawdbot/work/code_loop/engines/
+
+[0m/home/tian/clawdbot/work/code_loop/configs/:
+total 16
+drwxr-xr-x 2 tian tian 4096 Mar  1 19:40 .
+drwxr-xr-x 7 tian tian 4096 Mar  1 19:43 ..
+-rw-r--r-- 1 tian tian  889 Mar  1 19:40 bigdata_env.json
+-rw-r--r-- 1 tian tian  464 Mar  1 14:09 example.json
+
+/home/tian/clawdbot/work/code_loop/engines/:
+total 20
+drwxr-xr-x 2 tian tian 4096 Mar  1 19:41 .
+drwxr-xr-x 7 tian tian 4096 Mar  1 19:43 ..
+-rw-r--r-- 1 tian tian 3266 Mar  1 14:08 claude.sh
+-rw-r--r-- 1 tian tian 3562 Mar  1 19:41 opencode.sh
+-rw-r--r-- 1 tian tian 1613 Mar  1 14:08 template.sh
+
+/home/tian/clawdbot/work/code_loop/lib/:
+total 88
+drwxr-xr-x 3 tian tian  4096 Mar  1 19:42 .
+drwxr-xr-x 7 tian tian  4096 Mar  1 19:43 ..
+-rw-r--r-- 1 tian tian 13604 Mar  1 19:42 config.sh
+-rw-r--r-- 1 tian tian  5922 Mar  1 19:38 context.sh
+-rw-r--r-- 1 tian tian  3248 Mar  1 14:03 engine.sh
+-rw-r--r-- 1 tian tian  7140 Mar  1 14:07 feedback.sh
+-rw-r--r-- 1 tian tian  4283 Mar  1 14:03 logging.sh
+-rw-r--r-- 1 tian tian  9820 Mar  1 19:41 models.sh
+drwxr-xr-x 2 tian tian  4096 Mar  1 19:39 phases
+-rw-r--r-- 1 tian tian  2026 Mar  1 14:07 progress.sh
+-rw-r--r-- 1 tian tian  4967 Mar  1 14:07 resume.sh
+-rw-r--r-- 1 tian tian  4320 Mar  1 14:04 timeout.sh

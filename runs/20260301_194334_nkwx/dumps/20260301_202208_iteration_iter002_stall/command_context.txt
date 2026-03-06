@@ -1,0 +1,9 @@
+command: engine_run nvidia/moonshotai/kimi-k2.5 [4 args]
+
+task_message:
+Read attachments and execute this iteration's optimization task. Make changes directly in the working directory.
+
+attachments:
+/home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/context_002.md
+/home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/.iter_prompt_temp.md
+

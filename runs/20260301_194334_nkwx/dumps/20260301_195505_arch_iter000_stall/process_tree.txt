@@ -1,0 +1,18 @@
+bash,858242 ./code-loop -c configs/bigdata_env.json --import-spec runs/20260301_171519_mh3w/spec.md --dashboard
+  `-opencode,858244 run -m nvidia/moonshotai/kimi-k2.5 -f ...
+      |-{opencode},858245
+      |-{opencode},858246
+      |-{opencode},858247
+      |-{opencode},858248
+      |-{opencode},858249
+      |-{opencode},858250
+      |-{opencode},858251
+      |-{opencode},858252
+      |-{opencode},858256
+      |-{opencode},858257
+      |-{opencode},858258
+      |-{opencode},858267
+      |-{opencode},858309
+      |-{opencode},858310
+      |-{opencode},858311
+      `-{opencode},858312

@@ -1,0 +1,476 @@
+#!/usr/bin/env bash
+#===============================================================================
+# code-loop v2.0 — 多引擎持续优化系统
+#
+# 模块化、生产级的代码优化循环，支持 opencode / Claude Code / 自定义引擎，
+# 模型切换、Web 仪表盘、持续自主运行。
+#
+# 用法: code-loop [选项]
+# 详见: code-loop --help
+#===============================================================================
+
+set -uo pipefail
+
+#-------------------------------------------------------------------------------
+# 加载模块
+#-------------------------------------------------------------------------------
+CL_ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export CL_ROOT_DIR
+
+source "${CL_ROOT_DIR}/lib/config.sh"
+source "${CL_ROOT_DIR}/lib/logging.sh"
+source "${CL_ROOT_DIR}/lib/timeout.sh"
+source "${CL_ROOT_DIR}/lib/context.sh"
+source "${CL_ROOT_DIR}/lib/engine.sh"
+source "${CL_ROOT_DIR}/lib/models.sh"
+source "${CL_ROOT_DIR}/lib/feedback.sh"
+source "${CL_ROOT_DIR}/lib/progress.sh"
+source "${CL_ROOT_DIR}/lib/resume.sh"
+source "${CL_ROOT_DIR}/lib/phases/spec.sh"
+source "${CL_ROOT_DIR}/lib/phases/architecture.sh"
+source "${CL_ROOT_DIR}/lib/phases/iteration.sh"
+source "${CL_ROOT_DIR}/lib/phases/review.sh"
+
+#-------------------------------------------------------------------------------
+# 信号处理
+#-------------------------------------------------------------------------------
+trap sigint_handler SIGINT SIGTERM
+
+#-------------------------------------------------------------------------------
+# 启动 Web 仪表盘
+#-------------------------------------------------------------------------------
+start_dashboard() {
+    [[ "$DASHBOARD_ENABLED" != true ]] && return
+
+    if ! command -v python3 &>/dev/null; then
+        print_warn "未找到 python3，仪表盘已禁用"
+        DASHBOARD_ENABLED=false
+        return
+    fi
+
+    local dashboard_dir="${CL_ROOT_DIR}/dashboard"
+    if [[ ! -f "${dashboard_dir}/server.py" ]]; then
+        print_warn "仪表盘 server.py 不存在，已禁用"
+        DASHBOARD_ENABLED=false
+        return
+    fi
+
+    if ! python3 -c "import fastapi" 2>/dev/null; then
+        print_warn "FastAPI 未安装，请执行: pip install -r ${dashboard_dir}/requirements.txt"
+        DASHBOARD_ENABLED=false
+        return
+    fi
+
+    export CL_RUN_DIR="$RUN_DIR"
+    export CL_DASHBOARD_PORT="$DASHBOARD_PORT"
+
+    python3 "${dashboard_dir}/server.py" --run-dir "$RUN_DIR" --port "$DASHBOARD_PORT" &
+    DASHBOARD_PID=$!
+    sleep 1
+
+    if kill -0 "$DASHBOARD_PID" 2>/dev/null; then
+        print_success "仪表盘已启动: http://localhost:${DASHBOARD_PORT}"
+        log_event "DASHBOARD" "仪表盘已在端口 ${DASHBOARD_PORT} 启动"
+    else
+        print_warn "仪表盘启动失败"
+        DASHBOARD_ENABLED=false
+        DASHBOARD_PID=""
+    fi
+}
+
+#-------------------------------------------------------------------------------
+# 交互式引导启动
+#-------------------------------------------------------------------------------
+collect_inputs() {
+    print_header "code-loop v${CL_VERSION} — 交互式配置向导"
+
+    # ── 步骤 0: 检查历史运行 ──
+    local latest_run=""
+    latest_run=$(get_latest_run_dir 2>/dev/null || true)
+    if [[ -n "$latest_run" ]]; then
+        echo ""
+        echo -e "${CYAN}╭─ 检测到历史运行 ─────────────────────────────────────────╮${NC}"
+        echo -e "${CYAN}│${NC} 最近运行: ${YELLOW}$(basename "$latest_run")${NC}"
+        echo -e "${CYAN}╰──────────────────────────────────────────────────────────╯${NC}"
+        echo ""
+        echo -e "  ${BOLD}1)${NC} 继续上次运行"
+        echo -e "  ${BOLD}2)${NC} 开始新的运行"
+        echo ""
+        echo -n "请选择 [1/2]: "
+        read -r choice
+        if [[ "$choice" == "1" ]]; then
+            RESUME_FROM="$latest_run"
+            return 0
+        fi
+    fi
+
+    # ── 步骤 1: 引擎选择 ──
+    echo ""
+    echo -e "${CYAN}╭─ 步骤 1/6: 选择 AI 引擎 ───────────────────────────────────╮${NC}"
+    echo -e "${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}  ${BOLD}1)${NC} opencode  — 通过 opencode CLI 调用（支持多供应商模型）"
+    echo -e "${CYAN}│${NC}  ${BOLD}2)${NC} claude    — 通过 Claude Code CLI 调用（Anthropic 官方）"
+    echo -e "${CYAN}│${NC}"
+
+    # 列出自定义引擎
+    local custom_idx=3
+    local -a custom_engines=()
+    for f in "${CL_ENGINES_DIR}"/*.sh; do
+        [[ ! -f "$f" ]] && continue
+        local ename
+        ename=$(basename "$f" .sh)
+        [[ "$ename" == "opencode" || "$ename" == "claude" || "$ename" == "template" ]] && continue
+        echo -e "${CYAN}│${NC}  ${BOLD}${custom_idx})${NC} ${ename}  — 自定义引擎"
+        custom_engines+=("$ename")
+        ((custom_idx++))
+    done
+
+    echo -e "${CYAN}╰──────────────────────────────────────────────────────────╯${NC}"
+    echo -n "请选择 [1]: "
+    read -r eng_choice
+
+    case "$eng_choice" in
+        2|claude) ENGINE="claude" ;;
+        [3-9])
+            local idx=$((eng_choice - 3))
+            if [[ $idx -lt ${#custom_engines[@]} ]]; then
+                ENGINE="${custom_engines[$idx]}"
+            else
+                ENGINE="opencode"
+            fi
+            ;;
+        *) ENGINE="opencode" ;;
+    esac
+    print_info "已选择引擎: ${ENGINE}"
+
+    # ── 步骤 2: 工作目录 ──
+    echo ""
+    echo -e "${CYAN}╭─ 步骤 2/6: 设置工作目录 ──────────────────────────────────╮${NC}"
+    echo -e "${CYAN}│${NC} 输入你的项目路径（相对或绝对路径均可）"
+    echo -e "${CYAN}╰──────────────────────────────────────────────────────────╯${NC}"
+    echo -n "工作目录: "
+    read -r WORKDIR
+
+    if [[ -z "$WORKDIR" ]]; then
+        print_error "工作目录不能为空"
+        exit 1
+    fi
+
+    if [[ ! -d "$WORKDIR" ]]; then
+        echo -e "${YELLOW}目录不存在: ${WORKDIR}${NC}"
+        echo -n "是否创建? [Y/n]: "
+        read -r create_dir
+        if [[ "$create_dir" =~ ^[Nn]$ ]]; then
+            exit 1
+        fi
+        mkdir -p "$WORKDIR"
+        print_success "目录已创建"
+    fi
+    WORKDIR=$(cd "$WORKDIR" && pwd)
+    print_info "工作目录: ${WORKDIR}"
+
+    # 显示目录概况
+    local file_count
+    file_count=$(find "$WORKDIR" -type f -not -path '*/\.*' -not -path '*/node_modules/*' 2>/dev/null | wc -l)
+    echo -e "  ${DIM}文件数: ${file_count} | 大小: $(du -sh "$WORKDIR" 2>/dev/null | cut -f1)${NC}"
+
+    # ── 步骤 3: 需求描述 ──
+    echo ""
+    echo -e "${CYAN}╭─ 步骤 3/6: 描述需求 ──────────────────────────────────────╮${NC}"
+    echo -e "${CYAN}│${NC} 详细描述你希望 AI 完成的任务。"
+    echo -e "${CYAN}│${NC} 支持多行输入，输入单独一行 ${YELLOW}END${NC} 结束。"
+    echo -e "${CYAN}│${NC} 也可以输入文件路径加载需求文件。"
+    echo -e "${CYAN}╰──────────────────────────────────────────────────────────╯${NC}"
+    echo -n "> "
+    REQ=""
+    local first_req_line=true
+    while IFS= read -r line; do
+        [[ "$line" == "END" ]] && break
+        # 如果第一行是文件路径，加载文件
+        if [[ "$first_req_line" == true && -f "$line" ]]; then
+            REQ=$(cat "$line")
+            print_info "已从文件加载需求: $line"
+            break
+        fi
+        first_req_line=false
+        REQ+="${line}"$'\n'
+        echo -n "> "
+    done
+    REQ="${REQ%$'\n'}"
+
+    if [[ -z "$REQ" ]]; then
+        print_error "需求不能为空"
+        exit 1
+    fi
+    print_info "需求已记录 ($(echo "$REQ" | wc -l) 行, $(echo "$REQ" | wc -c) 字节)"
+
+    # ── 步骤 4: 模型选择 ──
+    echo ""
+    echo -e "${CYAN}╭─ 步骤 4/6: 选择模型 ──────────────────────────────────────╮${NC}"
+
+    if [[ "$ENGINE" == "claude" ]]; then
+        echo -e "${CYAN}│${NC} Claude 模型选择:"
+        echo -e "${CYAN}│${NC}  ${BOLD}1)${NC} sonnet  — 最佳编码模型，速度与质量平衡 ${GREEN}(推荐)${NC}"
+        echo -e "${CYAN}│${NC}  ${BOLD}2)${NC} opus    — 最强推理能力，适合复杂架构决策"
+        echo -e "${CYAN}│${NC}  ${BOLD}3)${NC} haiku   — 最快速度，适合简单任务"
+        echo -e "${CYAN}╰──────────────────────────────────────────────────────────╯${NC}"
+
+        echo -n "迭代模型 [1]: "
+        read -r iter_choice
+        case "$iter_choice" in
+            2) CLAUDE_MODEL="opus"; ITERATION_MODEL="opus" ;;
+            3) CLAUDE_MODEL="haiku"; ITERATION_MODEL="haiku" ;;
+            *) CLAUDE_MODEL="sonnet"; ITERATION_MODEL="sonnet" ;;
+        esac
+
+        echo -n "审核模型 [opus]: "
+        read -r review_choice
+        case "$review_choice" in
+            1|sonnet) REVIEW_MODEL="sonnet" ;;
+            3|haiku) REVIEW_MODEL="haiku" ;;
+            *) REVIEW_MODEL="opus" ;;
+        esac
+    else
+        echo -e "${CYAN}│${NC} opencode 模型配置:"
+        echo -e "${CYAN}│${NC}"
+        echo -e "${CYAN}│${NC}  ${BOLD}免费模型 (无需 API Key):${NC}"
+        echo -e "${CYAN}│${NC}    ${GREEN}opencode/minimax-m2.5-free${NC}  ${DIM}(默认推荐)${NC}"
+        echo -e "${CYAN}│${NC}"
+        echo -e "${CYAN}│${NC}  ${BOLD}Nvidia 模型 (需要 NVIDIA_API_KEY):${NC}"
+        echo -e "${CYAN}│${NC}    nvidia/moonshotai/kimi-k2.5"
+        echo -e "${CYAN}│${NC}    nvidia/moonshotai/kimi-k2-instruct"
+        echo -e "${CYAN}│${NC}    nvidia/z-ai/glm5"
+        echo -e "${CYAN}│${NC}    nvidia/minimaxai/minimax-m2.1"
+        echo -e "${CYAN}│${NC}"
+        echo -e "${CYAN}│${NC}  ${BOLD}Antigravity 模型 (需要 Antigravity_API_KEY):${NC}"
+        echo -e "${CYAN}│${NC}    antigravity/claude-opus-4-6-thinking"
+        echo -e "${CYAN}╰──────────────────────────────────────────────────────────╯${NC}"
+
+        # Check NVIDIA_API_KEY status
+        if [[ -z "${NVIDIA_API_KEY:-}" ]]; then
+            print_warn "NVIDIA_API_KEY 未设置，nvidia/* 模型将无法使用"
+            print_info "如需使用 nvidia 模型，请先执行: export NVIDIA_API_KEY=nvapi-xxxx"
+        else
+            print_success "NVIDIA_API_KEY 已配置，nvidia/* 模型可用"
+        fi
+
+        echo -n "迭代模型 (回车使用默认 ${ITERATION_MODEL}): "
+        read -r custom_model
+        [[ -n "$custom_model" ]] && ITERATION_MODEL="$custom_model"
+
+        echo -n "审核模型 (回车使用默认 ${REVIEW_MODEL}): "
+        read -r custom_model
+        [[ -n "$custom_model" ]] && REVIEW_MODEL="$custom_model"
+
+        # Warn if nvidia model selected without key
+        if [[ "$ITERATION_MODEL" == nvidia/* || "$REVIEW_MODEL" == nvidia/* ]]; then
+            if [[ -z "${NVIDIA_API_KEY:-}" ]]; then
+                print_warn "检测到 nvidia 模型但 NVIDIA_API_KEY 未设置！"
+                echo -n "  请输入 NVIDIA_API_KEY (或回车跳过): "
+                read -r nvidia_key
+                if [[ -n "$nvidia_key" ]]; then
+                    export NVIDIA_API_KEY="$nvidia_key"
+                    print_success "NVIDIA_API_KEY 已设置（仅本次会话有效）"
+                fi
+            fi
+        fi
+    fi
+
+    MODEL="${ITERATION_MODEL}"
+    print_info "迭代模型: ${ITERATION_MODEL}"
+    print_info "审核模型: ${REVIEW_MODEL}"
+
+    # ── 步骤 5: 高级选项 ──
+    echo ""
+    echo -e "${CYAN}╭─ 步骤 5/6: 高级选项 ──────────────────────────────────────╮${NC}"
+    echo -e "${CYAN}│${NC}  输入 ${YELLOW}Y${NC} 开启，${YELLOW}N${NC} 或回车跳过"
+    echo -e "${CYAN}╰──────────────────────────────────────────────────────────╯${NC}"
+
+    echo -n "  启用持续模式（无暂停自动运行）? [y/N]: "
+    read -r opt
+    [[ "$opt" =~ ^[Yy]$ ]] && CONTINUOUS_MODE=true && AUTO_RUN=true
+
+    echo -n "  启用 Web 仪表盘? [y/N]: "
+    read -r opt
+    [[ "$opt" =~ ^[Yy]$ ]] && DASHBOARD_ENABLED=true
+
+    echo -n "  最大迭代轮数 (0=无限) [0]: "
+    read -r opt
+    [[ -n "$opt" && "$opt" =~ ^[0-9]+$ ]] && AUTO_ROUNDS=$opt
+
+    echo -n "  跳过 SPEC 门控阶段? [y/N]: "
+    read -r opt
+    [[ "$opt" =~ ^[Yy]$ ]] && SKIP_SPEC=true
+
+    echo -n "  跳过架构分析阶段? [y/N]: "
+    read -r opt
+    [[ "$opt" =~ ^[Yy]$ ]] && SKIP_ARCH=true
+
+    # ── 步骤 6: 确认 ──
+    echo ""
+    echo -e "${CYAN}╭─ 步骤 6/6: 配置确认 ──────────────────────────────────────╮${NC}"
+    echo -e "${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}  引擎:       ${BOLD}${ENGINE}${NC}"
+    echo -e "${CYAN}│${NC}  工作目录:   ${BOLD}${WORKDIR}${NC}"
+    echo -e "${CYAN}│${NC}  需求:       ${BOLD}$(echo "$REQ" | head -1 | cut -c1-50)...${NC}"
+    echo -e "${CYAN}│${NC}  迭代模型:   ${BOLD}${ITERATION_MODEL}${NC}"
+    echo -e "${CYAN}│${NC}  审核模型:   ${BOLD}${REVIEW_MODEL}${NC}"
+    echo -e "${CYAN}│${NC}  持续模式:   ${BOLD}${CONTINUOUS_MODE}${NC}"
+    echo -e "${CYAN}│${NC}  Web 仪表盘: ${BOLD}${DASHBOARD_ENABLED}${NC}"
+    echo -e "${CYAN}│${NC}  最大轮数:   ${BOLD}${AUTO_ROUNDS} (0=无限)${NC}"
+    echo -e "${CYAN}│${NC}  跳过 SPEC:  ${BOLD}${SKIP_SPEC}${NC}"
+    echo -e "${CYAN}│${NC}  跳过架构:   ${BOLD}${SKIP_ARCH}${NC}"
+    echo -e "${CYAN}│${NC}"
+    echo -e "${CYAN}╰──────────────────────────────────────────────────────────╯${NC}"
+    echo ""
+    echo -n "确认启动? [Y/n]: "
+    read -r confirm
+    if [[ "$confirm" =~ ^[Nn]$ ]]; then
+        print_info "已取消"
+        exit 0
+    fi
+
+    # ── 连接测试 ──
+    echo ""
+    print_info "正在加载引擎并测试连接..."
+    if ! engine_load "$ENGINE" || ! engine_validate; then
+        print_error "引擎验证失败: ${ENGINE}"
+        exit 1
+    fi
+
+    print_info "测试迭代模型连接..."
+    if ! check_model_connection "$ITERATION_MODEL"; then
+        print_warn "迭代模型连接失败: ${ITERATION_MODEL}"
+        echo -n "输入替代模型 (回车跳过): "
+        read -r alt_model
+        [[ -n "$alt_model" ]] && ITERATION_MODEL="$alt_model" && MODEL="$alt_model"
+    fi
+
+    if [[ "$REVIEW_MODEL" != "$ITERATION_MODEL" ]]; then
+        print_info "测试审核模型连接..."
+        check_model_connection "$REVIEW_MODEL" || print_warn "审核模型连接失败，将使用迭代模型作为后备"
+    fi
+
+    print_success "配置完成，准备启动！"
+}
+
+#-------------------------------------------------------------------------------
+# 主函数
+#-------------------------------------------------------------------------------
+main() {
+    echo ""
+    echo -e "${GREEN}${BOLD}╔══════════════════════════════════════════════════════════════╗${NC}"
+    echo -e "${GREEN}${BOLD}║                                                              ║${NC}"
+    echo -e "${GREEN}${BOLD}║   code-loop v${CL_VERSION}  多引擎持续优化系统                    ║${NC}"
+    echo -e "${GREEN}${BOLD}║                                                              ║${NC}"
+    echo -e "${GREEN}${BOLD}║   引擎: opencode │ claude │ 自定义                            ║${NC}"
+    echo -e "${GREEN}${BOLD}║   功能: SPEC门控 │ 架构分析 │ 迭代循环 │ 定期审核             ║${NC}"
+    echo -e "${GREEN}${BOLD}║                                                              ║${NC}"
+    echo -e "${GREEN}${BOLD}╚══════════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+
+    # 解析命令行参数
+    parse_arguments "$@"
+
+    # 加载配置文件
+    if [[ -n "$CONFIG_FILE" ]]; then
+        load_config_file "$CONFIG_FILE"
+        print_success "已加载配置: ${CONFIG_FILE}"
+    fi
+
+    # 创建运行目录
+    mkdir -p "$RUNS_DIR"
+
+    # 加载引擎
+    if ! engine_load "$ENGINE"; then
+        print_error "无法加载引擎: $ENGINE"
+        exit 1
+    fi
+
+    # 连接测试模式
+    if [[ "$TEST_CONNECTION" == true ]]; then
+        print_header "连接测试"
+        engine_validate
+        local test_model="${ITERATION_MODEL}"
+        [[ "$ENGINE" == "claude" ]] && test_model="${CLAUDE_MODEL}"
+        echo ""
+        check_model_connection "$test_model"
+        echo ""
+        if type -t engine_list_models &>/dev/null; then
+            engine_list_models
+        fi
+        exit 0
+    fi
+
+    # 恢复模式
+    if [[ -n "$RESUME_FROM" ]]; then
+        resume_from_run "$RESUME_FROM"
+        engine_load "$ENGINE"
+        engine_validate || exit 1
+        start_dashboard
+        run_optimization_loop
+        cleanup_and_exit
+    fi
+
+    # 自动/持续模式
+    if [[ "$AUTO_RUN" == true || "$CONTINUOUS_MODE" == true ]]; then
+        if [[ -z "$WORKDIR" || -z "$REQ" ]]; then
+            print_error "自动/持续模式需要指定 --workdir 和 --req"
+            exit 1
+        fi
+
+        [[ -f "$REQ" ]] && REQ=$(cat "$REQ")
+        [[ ! -d "$WORKDIR" ]] && mkdir -p "$WORKDIR"
+        WORKDIR=$(cd "$WORKDIR" && pwd)
+        [[ -z "$MODEL" ]] && MODEL="$ITERATION_MODEL"
+
+        engine_validate || exit 1
+        init_run_directory
+        save_config_file
+        start_dashboard
+
+        if [[ -n "$IMPORT_SPEC_FILE" && -f "$IMPORT_SPEC_FILE" ]]; then
+            print_info "导入已有 SPEC: ${IMPORT_SPEC_FILE}"
+            cp "$IMPORT_SPEC_FILE" "${RUN_DIR}/spec.md"
+            print_success "SPEC 已导入: ${RUN_DIR}/spec.md"
+            log_event "SPEC" "SPEC 已从外部导入: ${IMPORT_SPEC_FILE}"
+        elif [[ "$SKIP_SPEC" != true ]]; then
+            run_spec_phase
+        else
+            print_warn "跳过 SPEC 阶段"
+            { echo "# SPEC (已跳过)"; echo ""; cat "${RUN_DIR}/req.txt"; } > "${RUN_DIR}/spec.md"
+        fi
+
+        if [[ "$SKIP_ARCH" != true ]]; then
+            run_architecture_phase
+        else
+            print_warn "跳过架构分析阶段"
+            { echo "# 架构文档 (已跳过)"; echo ""; cat "${RUN_DIR}/req.txt"; } > "${RUN_DIR}/architecture.md"
+        fi
+
+        run_optimization_loop
+    else
+        # 交互式模式
+        collect_inputs
+
+        if [[ -n "$RESUME_FROM" ]]; then
+            resume_from_run "$RESUME_FROM"
+            engine_load "$ENGINE"
+            start_dashboard
+            run_optimization_loop
+            cleanup_and_exit
+        fi
+
+        engine_validate || exit 1
+        init_run_directory
+        save_config_file
+        start_dashboard
+        run_spec_phase
+        run_architecture_phase
+        run_optimization_loop
+    fi
+
+    cleanup_and_exit
+}
+
+main "$@"

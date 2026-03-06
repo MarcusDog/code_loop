@@ -1,0 +1,200 @@
++  
++  echo ""
++  echo "=========================================="
++  printf "  Total: %d passed, %d warnings, %d failed\n" "$CHECKS_PASSED" "$CHECKS_WARNED" "$CHECKS_FAILED"
++  echo "=========================================="
++  echo ""
++  
++  if [[ "$CRITICAL_FAILED" == "true" ]]; then
++    log_error "Pre-check FAILED - Critical issues must be resolved before installation"
++    return 1
++  elif [[ $CHECKS_WARNED -gt 0 ]]; then
++    log_warn "Pre-check PASSED with warnings - Review recommendations above"
++    return 0
++  else
++    log_success "Pre-check PASSED - System is ready for installation!"
++    return 0
++  fi
+ }
+ 
+ run_status_check() {
+   log_info "Running component status check..."
+
+[0m
+Now let me verify the
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && bash install.sh --check 2>&1 | head -80
+[0;34m[INFO][0m Big Data Components Installer v1.0.0
+[0;34m[INFO][0m Install directory: /opt/bigdata
+[0;34m[INFO][0m Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[0;34m[INFO][0m Checking operating system...
+[0;32m[SUCCESS][0m OS: Ubuntu 24 (supported)
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && timeout 30 bash install.sh --check 2>&1
+[0;34m[INFO][0m Big Data Components Installer v1.0.0
+[0;34m[INFO][0m Install directory: /opt/bigdata
+[0;34m[INFO][0m Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[0;34m[INFO][0m Checking operating system...
+[0;32m[SUCCESS][0m OS: Ubuntu 24 (supported)
+[0m
+The script is hanging on the network check. Let me fix that and also add better
+[0m
+[0m← [0mEdit ../bigdata_env/install.sh
+Index: /home/tian/clawdbot/work/bigdata_env/install.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/install.sh
++++ /home/tian/clawdbot/work/bigdata_env/install.sh
+@@ -306,11 +306,9 @@
+ fi
+ 
+ # Check network connectivity
+ log_info "Checking network connectivity..."
+-if ping -c 1 -W 3 archive.apache.org &>/dev/null || \
+-   ping -c 1 -W 3 8.8.8.8 &>/dev/null || \
+-   curl -s --max-time 5 -o /dev/null https://www.google.com; then
++if timeout 5 bash -c "curl -s --max-time 3 -o /dev/null https://www.google.com" &>/dev/null; then
+   log_success "Network: connected"
+   CHECK_RESULTS["network"]="pass"
+   ((CHECKS_PASSED++))
+ else
+
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && timeout 30 bash install.sh --check 2>&1
+[0;34m[INFO][0m Big Data Components Installer v1.0.0
+[0;34m[INFO][0m Install directory: /opt/bigdata
+[0;34m[INFO][0m Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[0;34m[INFO][0m Checking operating system...
+[0;32m[SUCCESS][0m OS: Ubuntu 24 (supported)
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && bash -c 'source common.sh && run_pre_check' 2>&1
+bash: line 1: run_pre_check: command not found
+[0;31m[ERROR][0m Error on line 1: run_pre_check
+[1;33m[WARN][0m Initiating rollback...
+common.sh: line 284: SCRIPT_DIR: unbound variable
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && bash -c 'source install.sh 2>/dev/null; run_pre_check' 2>&1
+[0;34m[INFO][0m Big Data Components Installer v1.0.0
+[0;34m[INFO][0m Install directory: /opt/bigdata
+[0;34m[INFO][0m Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[0;34m[INFO][0m Checking operating system...
+[0;32m[SUCCESS][0m OS: Ubuntu 24 (supported)
+[0;34m[INFO][0m Checking Bash version...
+[0;32m[SUCCESS][0m Bash version: 5.2.21(1)-release (compatible)
+[0;34m[INFO][0m Checking Java installation...
+[0;32m[SUCCESS][0m Java 1.8.0_472 (compatible)
+[0;34m[INFO][0m Checking system memory...
+[0;32m[SUCCESS][0m Memory: 9GB (sufficient for all components)
+[0;34m[INFO][0m Checking disk space for /opt/bigdata...
+[0;32m[SUCCESS][0m Disk space: 877GB (sufficient for all components)
+[0;34m[INFO][0m Checking install directory permissions...
+[0;34m[INFO][0m Checking required tools...
+[0;32m[SUCCESS][0m wget: available
+[0;32m[SUCCESS][0m curl: available
+[0;32m[SUCCESS][0m tar: available
+[0;32m[SUCCESS][0m unzip: available
+[0;34m[INFO][0m Checking network connectivity...
+[1;33m[WARN][0m Network: connectivity issues detected (downloads may fail)
+
+==========================================
+  Pre-Check Summary
+==========================================
+
+  Check Item           Status
+  --------------------------------------
+  os                   ✓ PASS
+  bash                 ✓ PASS
+  java                 ✓ PASS
+  memory               ✓ PASS
+  disk                 ✓ PASS
+  writable             ✗ FAIL
+  tools                ✓ PASS
+  network              ⚠ WARN
+
+==========================================
+  Total: 6 passed, 1 warnings, 1 failed
+==========================================
+[0m
+[0m→ [0mRead ../bigdata_env/install.sh[90m [offset=196, limit=50][0m
+[0m
+The pre-check is working well! The writable check has a logic issue - it's showing in the summary but not printing during execution. Let me fix that:
+[0m
+[0m→ [0mRead ../bigdata_env/install.sh[90m [offset=245, limit=50][0m
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env/tests && bash run-tests.sh 2>&1 | tail -60
+[0;32m[SUCCESS][0m Get Config Value Function
+[0;34m[INFO][0m Running: Functional Dry-Run Validation...
+[0;34m[INFO][0m Testing functional dry-run for java installation...
+[0;31m[ERROR][0m Dry-run failed with exit code 1
+[0;31m[ERROR][0m Output: [0;34m[INFO][0m Big Data Components Installer v1.0.0
+[0;34m[INFO][0m Install directory: /opt/bigdata
+[0;34m[INFO][0m Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[0;34m[INFO][0m Checking operating system...
+[0;32m[SUCCESS][0m OS: Ubuntu 24 (supported)
+[0;34m[INFO][0m Checking Bash version...
+[0;32m[SUCCESS][0m Bash version: 5.2.21(1)-release (compatible)
+[0;34m[INFO][0m Checking Java installation...
+[0;32m[SUCCESS][0m Java 1.8.0_472 (compatible)
+[0;34m[INFO][0m Checking system memory...
+[0;32m[SUCCESS][0m Memory: 9GB (sufficient for all components)
+[0;34m[INFO][0m Checking disk space for /opt/bigdata...
+[0;32m[SUCCESS][0m Disk space: 877GB (sufficient for all components)
+[0;34m[INFO][0m Checking install directory permissions...
+[0;31m[ERROR][0m Parent directory /opt is not writable (try sudo or different --dir)
+[0;34m[INFO][0m Checking required tools...
+[0;32m[SUCCESS][0m wget: available
+[0;32m[SUCCESS][0m curl: available
+[0;32m[SUCCESS][0m tar: available
+[0;32m[SUCCESS][0m unzip: available
+[0;34m[INFO][0m Checking network connectivity...
+[1;33m[WARN][0m Network: connectivity issues detected (downloads may fail)
+
+==========================================
+  Pre-Check Summary
+==========================================
+
+  Check Item           Status
+  --------------------------------------
+  os                   ✓ PASS
+  bash                 ✓ PASS
+  java                 ✓ PASS
+  memory               ✓ PASS
+  disk                 ✓ PASS
+  writable             ✗ FAIL
+  tools                ✓ PASS
+  network              ⚠ WARN
+
+==========================================
+  Total: 6 passed, 1 warnings, 1 failed
+==========================================
+
+[0;31m[ERROR][0m Pre-check FAILED - Critical issues must be resolved before installation
+[0;31m[ERROR][0m Pre-check failed, aborting installation
+[0;31m[ERROR][0m Functional Dry-Run Validation
+[0;31m[ERROR][0m Error on line 548: return 1
+[1;33m[WARN][0m Initiating rollback...
+[0;34m[INFO][0m === Starting Rollback Process ===
+[0;34m[INFO][0m Rollback log: /home/tian/clawdbot/work/bigdata_env/logs/rollback_20260302_101239.log
+[0;34m[INFO][0m Rolling back all installed components...
+[0;32m[SUCCESS][0m === Rollback Completed ===
+[0;34m[INFO][0m Rollback log saved to: /home/tian/clawdbot/work/bigdata_env/logs/rollback_20260302_101239.log
+[0m

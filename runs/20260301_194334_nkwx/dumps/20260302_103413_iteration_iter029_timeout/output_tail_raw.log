@@ -1,0 +1,200 @@
++        memory_mb)
++            free -m 2>/dev/null | awk '/^Mem:/{print $2}' || echo "4096"
++            ;;
++        *)
++            echo ""
++            ;;
++    esac
++}
++
++# Get template directory path
++get_template_dir() {
++    echo "${SCRIPT_DIR}/config/templates"
++}
++
+ trap 'trap_error ${LINENO} "$BASH_COMMAND"' ERR
+
+[0m
+[0m→ [0mRead ../bigdata_env/modules/hadoop.sh[90m [offset=140, limit=100][0m
+[0m
+[0m← [0mEdit ../bigdata_env/modules/hadoop.sh
+Index: /home/tian/clawdbot/work/bigdata_env/modules/hadoop.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/modules/hadoop.sh
++++ /home/tian/clawdbot/work/bigdata_env/modules/hadoop.sh
+@@ -140,8 +140,9 @@
+ 
+ create_hadoop_configs() {
+     local HADOOP_HOME=$1
+     local CONF_DIR="${HADOOP_HOME}/etc/hadoop"
++    local TEMPLATE_DIR="${SCRIPT_DIR}/config/templates"
+ 
+     log_info "Creating Hadoop configuration files..."
+ 
+     # Backup original configurations
+@@ -150,10 +151,29 @@
+         cp -r "${CONF_DIR}" "${BACKUP_DIR}"
+         log_info "Original config backed up to: ${BACKUP_DIR}"
+     fi
+ 
+-    # core-site.xml - Use local filesystem for single-node
+-    cat > "${CONF_DIR}/core-site.xml" << 'EOF'
++    # Get system info for template substitution
++    local HOSTNAME
++    HOSTNAME=$(get_system_info "hostname")
++    local USERNAME
++    USERNAME=$(get_system_info "username")
++    local MEMORY_MB
++    MEMORY_MB=$(get_system_info "memory_mb")
++
++    # Calculate memory settings based on available memory
++    local YARN_NODEMANAGER_MEMORY_MB=$((MEMORY_MB / 2))
++    local YARN_SCHEDULER_MAX_MEMORY_MB=$((MEMORY_MB / 2))
++
++    # core-site.xml - Use template-based generation
++    if [[ -f "${TEMPLATE_DIR}/core-site.xml.tpl" ]]; then
++        process_template "${TEMPLATE_DIR}/core-site.xml.tpl" "${CONF_DIR}/core-site.xml" \
++            "FS_DEFAULT_FS=file:///" \
++            "HADOOP_TMP_DIR=/tmp/hadoop-${USERNAME}" \
++            "USERNAME=${USERNAME}"
++    else
++        # Fallback to inline config if template not found
++        cat > "${CONF_DIR}/core-site.xml" << 'EOF'
+ <?xml version="1.0" encoding="UTF-8"?>
+ <?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+ <configuration>
+     <property>
+@@ -166,11 +186,20 @@
+         <value>/tmp/hadoop-${user.name}</value>
+     </property>
+ </configuration>
+ EOF
++    fi
+ 
+-    # hdfs-site.xml - Minimal configuration for local mode
+-    cat > "${CONF_DIR}/hdfs-site.xml" << 'EOF'
++    # hdfs-site.xml - Use template-based generation
++    if [[ -f "${TEMPLATE_DIR}/hdfs-site.xml.tpl" ]]; then
++        process_template "${TEMPLATE_DIR}/hdfs-site.xml.tpl" "${CONF_DIR}/hdfs-site.xml" \
++            "DFS_REPLICATION=1" \
++            "DFS_NAMENODE_NAME_DIR=${HADOOP_HOME}/data/namenode" \
++            "DFS_DATANODE_DATA_DIR=${HADOOP_HOME}/data/datanode" \
++            "DFS_PERMISSIONS_ENABLED=false"
++    else
++        # Fallback to inline config if template not found
++        cat > "${CONF_DIR}/hdfs-site.xml" << 'EOF'
+ <?xml version="1.0" encoding="UTF-8"?>
+ <?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+ <configuration>
+     <property>
+@@ -178,11 +207,18 @@
+         <value>1</value>
+     </property>
+ </configuration>
+ EOF
++    fi
+ 
+-    # mapred-site.xml - Use local runner
+-    cat > "${CONF_DIR}/mapred-site.xml" << 'EOF'
++    # mapred-site.xml - Use template-based generation
++    if [[ -f "${TEMPLATE_DIR}/mapred-site.xml.tpl" ]]; then
++        process_template "${TEMPLATE_DIR}/mapred-site.xml.tpl" "${CONF_DIR}/mapred-site.xml" \
++            "MAPREDUCE_FRAMEWORK_NAME=local" \
++            "HOSTNAME=${HOSTNAME}"
++    else
++        # Fallback to inline config if template not found
++        cat > "${CONF_DIR}/mapred-site.xml" << 'EOF'
+ <?xml version="1.0" encoding="UTF-8"?>
+ <?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+ <configuration>
+     <property>
+@@ -190,11 +226,19 @@
+         <value>local</value>
+     </property>
+ </configuration>
+ EOF
++    fi
+ 
+-    # yarn-site.xml - Minimal configuration
+-    cat > "${CONF_DIR}/yarn-site.xml" << 'EOF'
++    # yarn-site.xml - Use template-based generation
++    if [[ -f "${TEMPLATE_DIR}/yarn-site.xml.tpl" ]]; then
++        process_template "${TEMPLATE_DIR}/yarn-site.xml.tpl" "${CONF_DIR}/yarn-site.xml" \
++            "HOSTNAME=${HOSTNAME}" \
++            "YARN_NODEMANAGER_MEMORY_MB=${YARN_NODEMANAGER_MEMORY_MB}" \
++            "YARN_SCHEDULER_MAX_MEMORY_MB=${YARN_SCHEDULER_MAX_MEMORY_MB}"
++    else
++        # Fallback to inline config if template not found
++        cat > "${CONF_DIR}/yarn-site.xml" << 'EOF'
+ <?xml version="1.0" encoding="UTF-8"?>
+ <?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+ <configuration>
+     <property>
+@@ -202,8 +246,9 @@
+         <value>mapreduce_shuffle</value>
+     </property>
+ </configuration>
+ EOF
++    fi
+ 
+     # Set JAVA_HOME in hadoop-env.sh
+     local JAVA_HOME_PATH=""
+     if command -v java &>/dev/null; then
+
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && bash -n common.sh 2>&1
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && bash -n modules/hadoop.sh 2>&1
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && bash -c '
+source ./common.sh
+SCRIPT_DIR="/home/tian/clawdbot/work/bigdata_env"
+TEMP_DIR=$(mktemp -d)
+process_template "./config/templates/core-site.xml.tpl" "${TEMP_DIR}/core-site.xml" \
+    "FS_DEFAULT_FS=file:///" \
+    "HADOOP_TMP_DIR=/tmp/hadoop-test" \
+    "USERNAME=testuser"
+echo "=== Generated core-site.xml ==="
+cat "${TEMP_DIR}/core-site.xml"
+rm -rf "${TEMP_DIR}"
+'
+./common.sh: line 324: s|\\${${var_name}}|${var_value}|g: bad substitution
+[0m
+[0m→ [0mRead ../bigdata_env/common.sh[90m [offset=301, limit=50][0m
+[0m
+[0m← [0mEdit ../bigdata_env/common.sh
+Index: /home/tian/clawdbot/work/bigdata_env/common.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/common.sh
++++ /home/tian/clawdbot/work/bigdata_env/common.sh
+@@ -312,21 +312,22 @@
+ 
+     # Create output directory if needed
+     mkdir -p "$(dirname "${output_file}")"
+ 
+-    # Start with template content
+-    local content
+-    content=$(cat "${template_file}")
++    # Copy template to output
++    cp "${template_file}" "${output_file}"
+ 
+     # Process each variable substitution
+     for var_assignment in "$@"; do
+         local var_name="${var_assignment%%=*}"
+         local var_value="${var_assignment#*=}"
+-        content=$(echo "${content}" | sed "s|\\${${var_name}}|${var_value}|g")
++        # Use sed with proper escaping for the variable name and value
++        local pattern="\${${var_name}}"
++        # Escape special characters in var_value for sed
++        var_value=$(printf '%s' "$var_value" | sed 's/[&/]/\\&/g')
++        sed -i "s|${pattern}|${var_value}|g" "${output_file}"
+     done
+ 
+-    # Write processed content to output
+-    echo "${content}" > "${output_file}"
+     log_success "Generated config: ${output_file}"
+ }
+ 
+ # Get system information for template substitution
+
+[0m

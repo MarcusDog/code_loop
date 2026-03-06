@@ -1,0 +1,200 @@
+     if [[ -f "${module_file}" ]]; then
+       log_info "[DRY-RUN] Module found: ${module_file}"
+       log_info "[DRY-RUN] Would execute: install_${component}"
+@@ -218,15 +218,22 @@
+       log_warn "[DRY-RUN] Module not found: ${module_file}"
+     fi
+     return 0
+   fi
+-  
++
+   log_info "Installing ${component}..."
+ 
+   local module_file="${SCRIPT_DIR}/modules/${component}.sh"
+   if [[ -f "${module_file}" ]]; then
+     source "${module_file}"
+-    install_${component}
++    if install_${component}; then
++      log_success "${component} installed successfully"
++      # Mark component for rollback tracking
++      mark_component_installed "${component}"
++    else
++      log_error "${component} installation failed"
++      return 1
++    fi
+   else
+     log_warn "Module not found: ${module_file}"
+     log_info "Component ${component} installation skipped (module not implemented yet)"
+   fi
+
+
+← Edit ../bigdata_env/install.sh
+Index: /home/tian/clawdbot/work/bigdata_env/install.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/install.sh
++++ /home/tian/clawdbot/work/bigdata_env/install.sh
+@@ -8,8 +8,11 @@
+ 
+ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ source "${SCRIPT_DIR}/common.sh"
+ 
++# Source rollback functions for tracking
++source "${SCRIPT_DIR}/scripts/rollback.sh"
++
+ # Default values
+ INSTALL_DIR="/opt/bigdata"
+ CONFIG_DIR="${SCRIPT_DIR}/config"
+ LOGS_DIR="${SCRIPT_DIR}/logs"
+
+
+← Edit ../bigdata_env/install.sh
+Index: /home/tian/clawdbot/work/bigdata_env/install.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/install.sh
++++ /home/tian/clawdbot/work/bigdata_env/install.sh
+@@ -291,10 +291,13 @@
+   fi
+ 
+   log_success "Installation completed!"
+   log_info "Log saved to: ${LOG_FILE}"
+-  
++
+   # Run status check after installation
+   run_status_check
++
++  # Clear rollback state on successful completion
++  clear_rollback_state
+ }
+ 
+ main "$@"
+
+
+$ cd /home/tian/clawdbot/work/bigdata_env && bash -n install.sh && echo "Syntax check passed"
+Syntax check passed
+
+$ ./install.sh --dry-run java 2>&1 | head -20
+code-loop v2.0 - Installation
+===============================
+
+[INFO] Checking bash version...
+[OK] bash 5.2.21(1)-release
+[OK] jq found
+[OK] timeout found
+[OK] stat found
+
+[INFO] Checking available engines...
+[OK] opencode CLI found: 1.1.65
+[OK] claude CLI found: 2.1.63 (Claude Code)
+
+[INFO] Checking dashboard dependencies...
+[OK] python3 found: Python 3.8.20
+[OK] fastapi installed
+
+[INFO] Setting permissions...
+[OK] Permissions set
+
+$ cd /home/tian/clawdbot/work/bigdata_env && ./install.sh --dry-run java 2>&1 | head -30
+/home/tian/clawdbot/work/bigdata_env/common.sh: line 9: RED: readonly variable
+
+→ Read ../bigdata_env/common.sh [limit=10]
+
+← Edit ../bigdata_env/common.sh
+Index: /home/tian/clawdbot/work/bigdata_env/common.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/common.sh
++++ /home/tian/clawdbot/work/bigdata_env/common.sh
+@@ -2,8 +2,14 @@
+ 
+ # Common functions library for Big Data Installer
+ # Bash 4.0+
+ 
++# Prevent double-sourcing
++if [[ -n "${BIGDATA_COMMON_SOURCED:-}" ]]; then
++  return 0
++fi
++readonly BIGDATA_COMMON_SOURCED=1
++
+ set -euo pipefail
+ 
+ # Colors for terminal output
+ readonly RED='\033[0;31m'
+
+
+$ cd /home/tian/clawdbot/work/bigdata_env && ./install.sh --dry-run java 2>&1 | head -40
+[INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+[INFO] Running environment pre-check...
+[INFO] Detected OS: Ubuntu 24
+[SUCCESS] Bash version: 5.2.21(1)-release
+[SUCCESS] Java found: 1.8.0_472
+[INFO] Total memory: 9GB
+[WARN] Recommended minimum 50GB free disk space
+[SUCCESS] wget is available
+[SUCCESS] curl is available
+[SUCCESS] tar is available
+[SUCCESS] unzip is available
+[SUCCESS] Pre-check completed
+[INFO] [DRY-RUN] Would create directory structure...
+[INFO] [DRY-RUN] Would create: /opt/bigdata
+[INFO] [DRY-RUN] Would create: /home/tian/clawdbot/work/bigdata_env/logs
+[INFO] [DRY-RUN] Would create: /home/tian/clawdbot/work/bigdata_env/config
+[SUCCESS] [DRY-RUN] Directory structure simulation completed
+[INFO] Installing java...
+[INFO] [DRY-RUN] Would install java...
+[INFO] [DRY-RUN] Module found: /home/tian/clawdbot/work/bigdata_env/modules/java.sh
+[INFO] [DRY-RUN] Would execute: install_java
+[INFO] [DRY-RUN] Installation would use directory: /opt/bigdata/java
+[SUCCESS] [DRY-RUN] java installation simulation completed
+[SUCCESS] Installation completed!
+[INFO] Log saved to: /home/tian/clawdbot/work/bigdata_env/logs/install_20260302_010419.log
+[INFO] Running component status check...
+[INFO] Big Data Components Status Check
+[INFO] Install directory: /opt/bigdata
+
+[INFO] Checking Java installation...
+[SUCCESS] Java installed: 1.8.0_472
+
+$ ls -la /home/tian/clawdbot/work/bigdata_env/.rollback_state 2>&1 || echo "No rollback state file yet"
+ls: cannot access '/home/tian/clawdbot/work/bigdata_env/.rollback_state': No such file or directory
+No rollback state file yet
+
+$ ./install.sh --help 2>&1
+code-loop v2.0 - Installation
+===============================
+
+[INFO] Checking bash version...
+[OK] bash 5.2.21(1)-release
+[OK] jq found
+[OK] timeout found
+[OK] stat found
+
+[INFO] Checking available engines...
+[OK] opencode CLI found: 1.1.65
+[OK] claude CLI found: 2.1.63 (Claude Code)
+
+[INFO] Checking dashboard dependencies...
+[OK] python3 found: Python 3.8.20
+[OK] fastapi installed
+
+[INFO] Setting permissions...
+[OK] Permissions set
+
+[INFO] Creating symlink...
+[WARN] Cannot write to /usr/local/bin (run with sudo for system-wide install)
+  Alternative: add to PATH:
+    export PATH="/home/tian/clawdbot/work/code_loop:$PATH"
+[OK] Runs directory ready
+
+Installation complete!
+
+Quick start:
+  # Test connection
+  code-loop -e claude --test-connection
+  code-loop -e opencode -m nvidia/moonshotai/kimi-k2.5 --test-connection
+
+  # Run with Claude
+  code-loop -w ./myproject -r 'optimize code' -e claude --continuous --dashboard
+
+  # Run with opencode
+  code-loop -w ./myproject -r requirements.txt -e opencode -a -n 10
+

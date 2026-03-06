@@ -1,0 +1,20 @@
+[0m
+> build · moonshotai/kimi-k2.5
+[0m
+[0m← [0mWrite runs/20260301_194334_nkwx/reviews/review_036.md
+Wrote file successfully.
+[0m
+第36轮审核报告已生成。
+
+**核心发现**：
+- 过去3轮（34-36）工作偏离核心目标：连续做Makefile修复、LICENSE添加、GitHub模板创建
+- 文档完善度95%，但SPEC标准2、3（真实安装）仍为0%
+- 连续12轮测试停留在dry-run层面
+
+**关键问题**：死循环检测（相似度86-95%）触发策略调整，导致迭代从"真实安装验证"转向"外围文档完善"
+
+**第37轮指令**：必须创建ZooKeeper真实安装测试，打破dry-run僵局
+
+完整报告保存至：
+`runs/20260301_194334_nkwx/reviews/review_036.md`
+[0m

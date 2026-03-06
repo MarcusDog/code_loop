@@ -1,0 +1,200 @@
+[OK] fastapi installed
+
+[INFO] Setting permissions...
+[OK] Permissions set
+
+[INFO] Creating symlink...
+[WARN] Cannot write to /usr/local/bin (run with sudo for system-wide install)
+  Alternative: add to PATH:
+    export PATH="/home/tian/clawdbot/work/code_loop:$PATH"
+[OK] Runs directory ready
+
+Installation complete!
+
+Quick start:
+  # Test connection
+  code-loop -e claude --test-connection
+  code-loop -e opencode -m nvidia/moonshotai/kimi-k2.5 --test-connection
+
+  # Run with Claude
+  code-loop -w ./myproject -r 'optimize code' -e claude --continuous --dashboard
+
+  # Run with opencode
+  code-loop -w ./myproject -r requirements.txt -e opencode -a -n 10
+
+$ ./install.sh --dry-run java 2>&1
+code-loop v2.0 - Installation
+===============================
+
+[INFO] Checking bash version...
+[OK] bash 5.2.21(1)-release
+[OK] jq found
+[OK] timeout found
+[OK] stat found
+
+[INFO] Checking available engines...
+[OK] opencode CLI found: 1.1.65
+[OK] claude CLI found: 2.1.63 (Claude Code)
+
+[INFO] Checking dashboard dependencies...
+[OK] python3 found: Python 3.8.20
+[OK] fastapi installed
+
+[INFO] Setting permissions...
+[OK] Permissions set
+
+[INFO] Creating symlink...
+[WARN] Cannot write to /usr/local/bin (run with sudo for system-wide install)
+  Alternative: add to PATH:
+    export PATH="/home/tian/clawdbot/work/code_loop:$PATH"
+[OK] Runs directory ready
+
+Installation complete!
+
+Quick start:
+  # Test connection
+  code-loop -e claude --test-connection
+  code-loop -e opencode -m nvidia/moonshotai/kimi-k2.5 --test-connection
+
+  # Run with Claude
+  code-loop -w ./myproject -r 'optimize code' -e claude --continuous --dashboard
+
+  # Run with opencode
+  code-loop -w ./myproject -r requirements.txt -e opencode -a -n 10
+
+$ ./install.sh 2>&1
+code-loop v2.0 - Installation
+===============================
+
+[INFO] Checking bash version...
+[OK] bash 5.2.21(1)-release
+[OK] jq found
+[OK] timeout found
+[OK] stat found
+
+[INFO] Checking available engines...
+[OK] opencode CLI found: 1.1.65
+[OK] claude CLI found: 2.1.63 (Claude Code)
+
+[INFO] Checking dashboard dependencies...
+[OK] python3 found: Python 3.8.20
+[OK] fastapi installed
+
+[INFO] Setting permissions...
+[OK] Permissions set
+
+[INFO] Creating symlink...
+[WARN] Cannot write to /usr/local/bin (run with sudo for system-wide install)
+  Alternative: add to PATH:
+    export PATH="/home/tian/clawdbot/work/code_loop:$PATH"
+[OK] Runs directory ready
+
+Installation complete!
+
+Quick start:
+  # Test connection
+  code-loop -e claude --test-connection
+  code-loop -e opencode -m nvidia/moonshotai/kimi-k2.5 --test-connection
+
+  # Run with Claude
+  code-loop -w ./myproject -r 'optimize code' -e claude --continuous --dashboard
+
+  # Run with opencode
+  code-loop -w ./myproject -r requirements.txt -e opencode -a -n 10
+
+→ Read ../bigdata_env/install.sh [limit=20]
+
+$ bash -c 'cd /home/tian/clawdbot/work/bigdata_env && source ./install.sh --help' 2>&1 | head -20
+[INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+Big Data Components Auto-Installation Script
+
+Usage: bash [OPTIONS] [COMPONENT]
+
+Options:
+    -h, --help              Show this help message
+    -c, --check             Run environment pre-check only
+    -a, --all               Install all components
+  -d, --dir DIR       Set installation directory (default: /opt/bigdata)
+  --dry-run           Simulate installation without making changes
+  -v, --version       Show script version
+
+Components:
+    java                    Install OpenJDK
+    hadoop                  Install Apache Hadoop
+    spark                   Install Apache Spark
+    hive                    Install Apache Hive
+    kafka                   Install Apache Kafka
+
+$ type -a install.sh 2>&1 || which install.sh 2>&1 || echo "Not in PATH"
+/bin/bash: line 1: type: install.sh: not found
+Not in PATH
+
+$ ls -la /home/tian/clawdbot/work/bigdata_env/install.sh && file /home/tian/clawdbot/work/bigdata_env/install.sh
+-rwxr-xr-x 1 tian tian 7327 Mar  1 23:41 /home/tian/clawdbot/work/bigdata_env/install.sh
+/home/tian/clawdbot/work/bigdata_env/install.sh: Bourne-Again shell script, ASCII text executable
+
+$ bash ./install.sh --help 2>&1 | head -20
+code-loop v2.0 - Installation
+===============================
+
+[INFO] Checking bash version...
+[OK] bash 5.2.21(1)-release
+[OK] jq found
+[OK] timeout found
+[OK] stat found
+
+[INFO] Checking available engines...
+[OK] opencode CLI found: 1.1.65
+[OK] claude CLI found: 2.1.63 (Claude Code)
+
+[INFO] Checking dashboard dependencies...
+[OK] python3 found: Python 3.8.20
+[OK] fastapi installed
+
+[INFO] Setting permissions...
+[OK] Permissions set
+
+→ Read ../bigdata_env/common.sh [limit=50]
+
+$ head -25 /home/tian/clawdbot/work/bigdata_env/install.sh
+#!/bin/bash
+
+# Big Data Components Auto-Installation Script
+# Target: CentOS 7+ / Ubuntu 18.04+
+# Bash 4.0+
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/common.sh"
+
+# Default values
+INSTALL_DIR="/opt/bigdata"
+CONFIG_DIR="${SCRIPT_DIR}/config"
+LOGS_DIR="${SCRIPT_DIR}/logs"
+INSTALL_DATE=$(date +%Y%m%d_%H%M%S)
+LOG_FILE="${LOGS_DIR}/install_${INSTALL_DATE}.log"
+
+# Available components
+COMPONENTS=(java hadoop spark hive kafka zookeeper hbase flink)
+
+# Runtime flags
+DRY_RUN=false
+MODE=""
+TARGET_COMPONENT=""
+
+$ hash -r && ./install.sh --help 2>&1 | head -10
+code-loop v2.0 - Installation
+===============================
+
+[INFO] Checking bash version...
+[OK] bash 5.2.21(1)-release
+[OK] jq found
+[OK] timeout found
+[OK] stat found
+
+$ sh -x ./install.sh --help 2>&1 | head -50
++ set -euo pipefail
+./install.sh: 6: set: Illegal option -o pipefail
+

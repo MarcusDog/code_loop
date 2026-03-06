@@ -1,0 +1,20 @@
+{
+  "run_id": "20260301_194334_nkwx",
+  "version": "2.0.0",
+  "engine": "opencode",
+  "current_iter": 45,
+  "total_rounds": 0,
+  "completion_pct": 0,
+  "workdir": "/home/tian/clawdbot/work/bigdata_env",
+  "iteration_model": "nvidia/moonshotai/kimi-k2.5",
+  "review_model": "nvidia/moonshotai/kimi-k2.5",
+  "last_update": "2026-03-02T15:07:57+08:00",
+  "last_summary": "",
+  "success_count": 42,
+  "fail_count": 2,
+  "consecutive_fails": 0,
+  "total_time_seconds": 67225,
+  "continuous": true,
+  "dashboard_port": 8765,
+  "status": "running"
+}

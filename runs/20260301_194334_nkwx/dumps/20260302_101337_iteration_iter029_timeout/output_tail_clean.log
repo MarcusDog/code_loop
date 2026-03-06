@@ -1,0 +1,200 @@
++  
++  echo ""
++  echo "=========================================="
++  printf "  Total: %d passed, %d warnings, %d failed\n" "$CHECKS_PASSED" "$CHECKS_WARNED" "$CHECKS_FAILED"
++  echo "=========================================="
++  echo ""
++  
++  if [[ "$CRITICAL_FAILED" == "true" ]]; then
++    log_error "Pre-check FAILED - Critical issues must be resolved before installation"
++    return 1
++  elif [[ $CHECKS_WARNED -gt 0 ]]; then
++    log_warn "Pre-check PASSED with warnings - Review recommendations above"
++    return 0
++  else
++    log_success "Pre-check PASSED - System is ready for installation!"
++    return 0
++  fi
+ }
+ 
+ run_status_check() {
+   log_info "Running component status check..."
+
+
+Now let me verify the
+
+$ cd /home/tian/clawdbot/work/bigdata_env && bash install.sh --check 2>&1 | head -80
+[INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+[INFO] Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[INFO] Checking operating system...
+[SUCCESS] OS: Ubuntu 24 (supported)
+
+$ cd /home/tian/clawdbot/work/bigdata_env && timeout 30 bash install.sh --check 2>&1
+[INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+[INFO] Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[INFO] Checking operating system...
+[SUCCESS] OS: Ubuntu 24 (supported)
+
+The script is hanging on the network check. Let me fix that and also add better
+
+← Edit ../bigdata_env/install.sh
+Index: /home/tian/clawdbot/work/bigdata_env/install.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/install.sh
++++ /home/tian/clawdbot/work/bigdata_env/install.sh
+@@ -306,11 +306,9 @@
+ fi
+ 
+ # Check network connectivity
+ log_info "Checking network connectivity..."
+-if ping -c 1 -W 3 archive.apache.org &>/dev/null || \
+-   ping -c 1 -W 3 8.8.8.8 &>/dev/null || \
+-   curl -s --max-time 5 -o /dev/null https://www.google.com; then
++if timeout 5 bash -c "curl -s --max-time 3 -o /dev/null https://www.google.com" &>/dev/null; then
+   log_success "Network: connected"
+   CHECK_RESULTS["network"]="pass"
+   ((CHECKS_PASSED++))
+ else
+
+
+$ cd /home/tian/clawdbot/work/bigdata_env && timeout 30 bash install.sh --check 2>&1
+[INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+[INFO] Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[INFO] Checking operating system...
+[SUCCESS] OS: Ubuntu 24 (supported)
+
+$ cd /home/tian/clawdbot/work/bigdata_env && bash -c 'source common.sh && run_pre_check' 2>&1
+bash: line 1: run_pre_check: command not found
+[ERROR] Error on line 1: run_pre_check
+[WARN] Initiating rollback...
+common.sh: line 284: SCRIPT_DIR: unbound variable
+
+$ cd /home/tian/clawdbot/work/bigdata_env && bash -c 'source install.sh 2>/dev/null; run_pre_check' 2>&1
+[INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+[INFO] Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[INFO] Checking operating system...
+[SUCCESS] OS: Ubuntu 24 (supported)
+[INFO] Checking Bash version...
+[SUCCESS] Bash version: 5.2.21(1)-release (compatible)
+[INFO] Checking Java installation...
+[SUCCESS] Java 1.8.0_472 (compatible)
+[INFO] Checking system memory...
+[SUCCESS] Memory: 9GB (sufficient for all components)
+[INFO] Checking disk space for /opt/bigdata...
+[SUCCESS] Disk space: 877GB (sufficient for all components)
+[INFO] Checking install directory permissions...
+[INFO] Checking required tools...
+[SUCCESS] wget: available
+[SUCCESS] curl: available
+[SUCCESS] tar: available
+[SUCCESS] unzip: available
+[INFO] Checking network connectivity...
+[WARN] Network: connectivity issues detected (downloads may fail)
+
+==========================================
+  Pre-Check Summary
+==========================================
+
+  Check Item           Status
+  --------------------------------------
+  os                   ✓ PASS
+  bash                 ✓ PASS
+  java                 ✓ PASS
+  memory               ✓ PASS
+  disk                 ✓ PASS
+  writable             ✗ FAIL
+  tools                ✓ PASS
+  network              ⚠ WARN
+
+==========================================
+  Total: 6 passed, 1 warnings, 1 failed
+==========================================
+
+→ Read ../bigdata_env/install.sh [offset=196, limit=50]
+
+The pre-check is working well! The writable check has a logic issue - it's showing in the summary but not printing during execution. Let me fix that:
+
+→ Read ../bigdata_env/install.sh [offset=245, limit=50]
+
+$ cd /home/tian/clawdbot/work/bigdata_env/tests && bash run-tests.sh 2>&1 | tail -60
+[SUCCESS] Get Config Value Function
+[INFO] Running: Functional Dry-Run Validation...
+[INFO] Testing functional dry-run for java installation...
+[ERROR] Dry-run failed with exit code 1
+[ERROR] Output: [INFO] Big Data Components Installer v1.0.0
+[INFO] Install directory: /opt/bigdata
+[INFO] Running environment pre-check...
+==========================================
+  Environment Pre-Check Report
+==========================================
+
+[INFO] Checking operating system...
+[SUCCESS] OS: Ubuntu 24 (supported)
+[INFO] Checking Bash version...
+[SUCCESS] Bash version: 5.2.21(1)-release (compatible)
+[INFO] Checking Java installation...
+[SUCCESS] Java 1.8.0_472 (compatible)
+[INFO] Checking system memory...
+[SUCCESS] Memory: 9GB (sufficient for all components)
+[INFO] Checking disk space for /opt/bigdata...
+[SUCCESS] Disk space: 877GB (sufficient for all components)
+[INFO] Checking install directory permissions...
+[ERROR] Parent directory /opt is not writable (try sudo or different --dir)
+[INFO] Checking required tools...
+[SUCCESS] wget: available
+[SUCCESS] curl: available
+[SUCCESS] tar: available
+[SUCCESS] unzip: available
+[INFO] Checking network connectivity...
+[WARN] Network: connectivity issues detected (downloads may fail)
+
+==========================================
+  Pre-Check Summary
+==========================================
+
+  Check Item           Status
+  --------------------------------------
+  os                   ✓ PASS
+  bash                 ✓ PASS
+  java                 ✓ PASS
+  memory               ✓ PASS
+  disk                 ✓ PASS
+  writable             ✗ FAIL
+  tools                ✓ PASS
+  network              ⚠ WARN
+
+==========================================
+  Total: 6 passed, 1 warnings, 1 failed
+==========================================
+
+[ERROR] Pre-check FAILED - Critical issues must be resolved before installation
+[ERROR] Pre-check failed, aborting installation
+[ERROR] Functional Dry-Run Validation
+[ERROR] Error on line 548: return 1
+[WARN] Initiating rollback...
+[INFO] === Starting Rollback Process ===
+[INFO] Rollback log: /home/tian/clawdbot/work/bigdata_env/logs/rollback_20260302_101239.log
+[INFO] Rolling back all installed components...
+[SUCCESS] === Rollback Completed ===
+[INFO] Rollback log saved to: /home/tian/clawdbot/work/bigdata_env/logs/rollback_20260302_101239.log
+

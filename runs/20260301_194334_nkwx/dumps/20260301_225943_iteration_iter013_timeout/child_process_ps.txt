@@ -1,0 +1,2 @@
+    PID    PPID STAT %CPU %MEM     ELAPSED COMMAND
+ 983031  983029 S     0.0  0.0       21:19 python3 - nvidia/moonshotai/kimi-k2.5 /home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/iter_013_raw.txt Read attachments and execute this iteration's optimization task. Make changes directly in the working directory. -f /home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/context_013.md -f /home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/.iter_prompt_temp.md

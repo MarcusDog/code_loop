@@ -1,0 +1,200 @@
+         next
+       }
+
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && bash -c '
+SCRIPT_DIR="/home/tian/clawdbot/work/bigdata_env"
+source "${SCRIPT_DIR}/common.sh"
+SPARK_VERSION=$(get_config_value "spark" "version")
+SPARK_URL=$(get_config_value "spark" "download.url")
+SPARK_MIRROR=$(get_config_value "spark" "download.mirror")
+SPARK_INSTALL_DIR=$(get_config_value "spark" "download.install_dir")
+echo "SPARK_VERSION: ${SPARK_VERSION}"
+echo "SPARK_URL: ${SPARK_URL}"
+echo "SPARK_MIRROR: ${SPARK_MIRROR}"
+echo "SPARK_INSTALL_DIR: ${SPARK_INSTALL_DIR}"
+'
+/home/tian/clawdbot/work/bigdata_env/common.sh: line 280: syntax error near unexpected token `$0,'
+[0m
+[0m→ [0mRead ../bigdata_env/common.sh[90m [offset=270, limit=70][0m
+[0m→ [0mRead ../bigdata_env/common.sh[90m [offset=220, limit=80][0m
+[0m
+[0m← [0mEdit ../bigdata_env/common.sh
+Index: /home/tian/clawdbot/work/bigdata_env/common.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/common.sh
++++ /home/tian/clawdbot/work/bigdata_env/common.sh
+@@ -276,22 +276,8 @@
+       function ltrim(s) { sub(/^[ \t]+/, "", s); return s }
+     ' "${config_file}"
+   fi
+ }
+-      if (match($0, "^  "k":")) {
+-        multiline=1
+-        next
+-      }
+-      if (multiline && /^    /) {
+-        val=$0
+-        gsub(/^    /, "", val)
+-        gsub(/^[" ]*|[" ]*$/, "", val)
+-        print val
+-        exit
+-      }
+-    }
+-  ' "${config_file}"
+-}
+ 
+ # Rollback function
+ rollback() {
+   log_warn "Initiating rollback..."
+
+[0m
+[0m$ [0mbash -n /home/tian/clawdbot/work/bigdata_env/common.sh && echo "✓ common.sh syntax check passed"
+✓ common.sh syntax check passed
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && bash -c '
+SCRIPT_DIR="/home/tian/clawdbot/work/bigdata_env"
+source "${SCRIPT_DIR}/common.sh"
+SPARK_VERSION=$(get_config_value "spark" "version")
+SPARK_URL=$(get_config_value "spark" "download.url")
+SPARK_MIRROR=$(get_config_value "spark" "download.mirror")
+SPARK_INSTALL_DIR=$(get_config_value "spark" "download.install_dir")
+echo "SPARK_VERSION: ${SPARK_VERSION}"
+echo "SPARK_URL: ${SPARK_URL}"
+echo "SPARK_MIRROR: ${SPARK_MIRROR}"
+echo "SPARK_INSTALL_DIR: ${SPARK_INSTALL_DIR}"
+'
+awk: cmd. line:8: warning: regexp escape sequence `\"' is not a known regexp operator
+awk: cmd. line:15: warning: regexp escape sequence `\"' is not a known regexp operator
+awk: cmd. line:15: warning: regexp escape sequence `\"' is not a known regexp operator
+awk: cmd. line:15: warning: regexp escape sequence `\"' is not a known regexp operator
+SPARK_VERSION: 3.5.0
+SPARK_URL: https://archive.apache.org/dist/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz
+SPARK_MIRROR: https://dlcdn.apache.org/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz
+SPARK_INSTALL_DIR:
+[0m
+[0m→ [0mRead ../bigdata_env/config/components.yaml[90m [offset=40, limit=20][0m
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && awk -v comp="spark" -v parent="download" -v child="install_dir" '
+BEGIN { in_section=0; section_indent=0 }
+$0 ~ "^"comp":" { in_comp=1 }
+in_comp && /^[a-z]/ && $0 !~ "^"comp":" { exit }
+in_comp {
+  if (match($0, "^  "parent":")) {
+    in_section=1
+    next
+  }
+  if (in_section && match($0, "^    "child": (.*)$", arr)) {
+    value=arr[1]
+    gsub(/^[\" ]*|[\" ]*$/, "", value)
+    print "Found value: [" value "]"
+    exit
+  }
+  if (in_section && /^[a-z]/ && !/^    /) {
+    in_section=0
+  }
+}
+' config/components.yaml
+awk: cmd. line:12: warning: regexp escape sequence `\"' is not a known regexp operator
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && awk -v comp="spark" -v parent="download" -v child="install_dir" '
+BEGIN { in_section=0; section_indent=0 }
+$0 ~ "^"comp":" { in_comp=1 }
+in_comp && /^[a-z]/ && $0 !~ "^"comp":" { exit }
+in_comp {
+  if (match($0, "^  "parent":")) {
+    in_section=1
+    next
+  }
+  if (in_section && match($0, "^    "child": (.*)$", arr)) {
+    value=arr[1]
+    gsub(/^[ "]*|[ "]*$/, "", value)
+    print "Found value: [" value "]"
+    exit
+  }
+  if (in_section && /^[a-z]/ && !/^    /) {
+    in_section=0
+  }
+}
+' config/components.yaml
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && awk -v comp="spark" -v parent="download" -v child="install_dir" '
+BEGIN { in_section=0; section_indent=0 }
+$0 ~ "^"comp":" { in_comp=1; print "Found component section" }
+in_comp && /^[a-z]/ && $0 !~ "^"comp":" { print "Exiting component section"; exit }
+in_comp {
+  print "Processing line: [" $0 "]"
+  if (match($0, "^  "parent":")) {
+    in_section=1
+    print "Found parent section: " parent
+    next
+  }
+  if (in_section) {
+    print "In section, checking: [" $0 "]"
+    if (match($0, "^    "child":")) {
+      print "Found child key!"
+    }
+  }
+}
+' config/components.yaml | head -30
+Found component section
+Processing line: [spark:]
+Processing line: [  name: "Apache Spark"]
+Processing line: [  version: "3.5.0"]
+Processing line: [  description: "Unified analytics engine"]
+Processing line: [  download:]
+Found parent section: download
+Processing line: [    url: "https://archive.apache.org/dist/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz"]
+In section, checking: [    url: "https://archive.apache.org/dist/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz"]
+Processing line: [    mirror: "https://dlcdn.apache.org/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz"]
+In section, checking: [    mirror: "https://dlcdn.apache.org/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz"]
+Processing line: [  checksum: "sha256:ac705f1d3c958"]
+In section, checking: [  checksum: "sha256:ac705f1d3c958"]
+Processing line: [  install_dir: "spark-3.5.0-bin-hadoop3"]
+In section, checking: [  install_dir: "spark-3.5.0-bin-hadoop3"]
+Processing line: [  env:]
+In section, checking: [  env:]
+Processing line: [    SPARK_HOME: "{INSTALL_DIR}/spark"]
+In section, checking: [    SPARK_HOME: "{INSTALL_DIR}/spark"]
+Processing line: [    SPARK_CONF_DIR: "{INSTALL_DIR}/spark/conf"]
+In section, checking: [    SPARK_CONF_DIR: "{INSTALL_DIR}/spark/conf"]
+Processing line: [  ports:]
+In section, checking: [  ports:]
+Processing line: [    - 8080   # Spark Master]
+In section, checking: [    - 8080   # Spark Master]
+Processing line: [    - 7077   # Spark Master RPC]
+In section, checking: [    - 7077   # Spark Master RPC]
+Processing line: [    - 4040   # Spark UI]
+In section, checking: [    - 4040   # Spark UI]
+Processing line: []
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && sed -n '49p' config/components.yaml | cat -A
+install_dir: "spark-3.5.0-bin-hadoop3"$
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && awk 'NR>=45 && NR<=55 {print NR ": [" $0 "]"}' config/components.yaml
+45: [  download:]
+46: [    url: "https://archive.apache.org/dist/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz"]
+47: [    mirror: "https://dlcdn.apache.org/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz"]
+48: [  checksum: "sha256:ac705f1d3c958"]
+49: [  install_dir: "spark-3.5.0-bin-hadoop3"]
+50: [  env:]
+51: [    SPARK_HOME: "{INSTALL_DIR}/spark"]
+52: [    SPARK_CONF_DIR: "{INSTALL_DIR}/spark/conf"]
+53: [  ports:]
+54: [    - 8080   # Spark Master]
+55: [    - 7077   # Spark Master RPC]
+[0m
+[0m$ [0mcd /home/tian/clawdbot/work/bigdata_env && sed -n '45,55p' config/components.yaml | cat -A
+download:$
+    url: "https://archive.apache.org/dist/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz"$
+    mirror: "https://dlcdn.apache.org/spark/spark-3.5.0/spark-3.5.0-bin-hadoop3.tgz"$
+  checksum: "sha256:ac705f1d3c958"$
+  install_dir: "spark-3.5.0-bin-hadoop3"$
+  env:$
+    SPARK_HOME: "{INSTALL_DIR}/spark"$
+    SPARK_CONF_DIR: "{INSTALL_DIR}/spark/conf"$
+  ports:$
+    - 8080   # Spark Master$
+    - 7077   # Spark Master RPC$
+[0m
+[0m→ [0mRead ../bigdata_env/config/components.yaml[90m [offset=40, limit=20][0m

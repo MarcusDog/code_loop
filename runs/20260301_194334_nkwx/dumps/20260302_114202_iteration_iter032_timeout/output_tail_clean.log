@@ -1,0 +1,200 @@
+$ bash /home/tian/clawdbot/work/bigdata_env/uninstall.sh --help
+[INFO] Big Data Components Uninstaller v1.0.0
+[INFO] Started at: 2026-03-02 11:37:21
+Big Data Components Uninstallation Script
+
+Usage: uninstall.sh [OPTIONS] [COMPONENT]
+
+Options:
+    -h, --help          Show this help message
+    -f, --force         Force uninstall without confirmation
+    -n, --no-backup     Skip backup before uninstall
+    --dry-run           Simulate uninstall without making changes
+    -a, --all           Uninstall all components
+    -d, --dir DIR       Set installation directory (default: /opt/bigdata)
+    -v, --version       Show script version
+
+Components:
+    java                Uninstall Java
+    hadoop              Uninstall Hadoop
+    spark               Uninstall Spark
+    hive                Uninstall Hive
+    kafka               Uninstall Kafka
+    zookeeper           Uninstall ZooKeeper
+    hbase               Uninstall HBase
+    flink               Uninstall Flink
+
+Examples:
+    uninstall.sh --help                   # Show help
+    uninstall.sh hadoop                   # Uninstall Hadoop only
+    uninstall.sh --all                    # Uninstall all components
+    uninstall.sh -f hadoop                # Force uninstall Hadoop
+    uninstall.sh -n spark                 # Uninstall Spark without backup
+    uninstall.sh --dry-run java           # Dry run Java uninstall
+    uninstall.sh -d /data/bigdata hive    # Uninstall Hive from custom dir
+
+Note: Uninstall will:
+    - Stop running component processes
+    - Remove component installation directory
+    - Clean environment variables from /etc/profile and ~/.bashrc
+    - Backup configuration files (unless --no-backup)
+    - Clean up logs (keeps last 30 days)
+
+$ bash /home/tian/clawdbot/work/bigdata_env/uninstall.sh --dry-run java 2>&1 | head -50
+[INFO] Big Data Components Uninstaller v1.0.0
+[INFO] Started at: 2026-03-02 11:37:29
+[INFO] ========================================
+[INFO] Uninstalling java...
+[INFO] ========================================
+
+[WARN] WARNING: This will uninstall java and remove all its data!
+  - Installation directory: /opt/bigdata/java
+  - Environment variables will be removed
+  - Configuration will be backed up to: /home/tian/clawdbot/work/bigdata_env/backups/pre-uninstall_20260302_113729
+
+
+[INFO] Uninstall cancelled by user
+[INFO] [DRY-RUN] Would cleanup old logs
+
+[INFO] ========================================
+[INFO] Uninstall Summary
+[INFO] ========================================
+[INFO] Completed at: 2026-03-02 11:37:29
+[INFO] Installation directory: /opt/bigdata
+[INFO] Backup location: /home/tian/clawdbot/work/bigdata_env/backups/pre-uninstall_20260302_113729
+[INFO] Log file: /home/tian/clawdbot/work/bigdata_env/logs/uninstall_20260302_113729.log
+[INFO] ========================================
+[SUCCESS] Uninstall completed!
+
+$ bash /home/tian/clawdbot/work/bigdata_env/uninstall.sh --dry-run -f java 2>&1 | head -50
+[INFO] Big Data Components Uninstaller v1.0.0
+[INFO] Started at: 2026-03-02 11:37:48
+[INFO] ========================================
+[INFO] Uninstalling java...
+[INFO] ========================================
+[INFO] [DRY-RUN] Would stop java processes
+[INFO] [DRY-RUN] Would remove java environment variables
+[INFO] [DRY-RUN] Would remove directory: /opt/bigdata/java
+[SUCCESS] ========================================
+[SUCCESS] java uninstalled successfully
+[SUCCESS] ========================================
+[INFO] [DRY-RUN] Would cleanup old logs
+
+[INFO] ========================================
+[INFO] Uninstall Summary
+[INFO] ========================================
+[INFO] Completed at: 2026-03-02 11:37:48
+[INFO] Installation directory: /opt/bigdata
+[INFO] Backup location: /home/tian/clawdbot/work/bigdata_env/backups/pre-uninstall_20260302_113748
+[INFO] Log file: /home/tian/clawdbot/work/bigdata_env/logs/uninstall_20260302_113748.log
+[INFO] ========================================
+[SUCCESS] Uninstall completed!
+
+$ bash /home/tian/clawdbot/work/bigdata_env/uninstall.sh --version
+[INFO] Big Data Components Uninstaller v1.0.0
+[INFO] Started at: 2026-03-02 11:37:50
+Big Data Uninstaller v1.0.0
+
+→ Read ../bigdata_env/tests/run-tests.sh [offset=520, limit=90]
+
+← Edit ../bigdata_env/tests/run-tests.sh
+Index: /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
++++ /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
+@@ -516,14 +516,51 @@
+   ls -la "${CONF_DIR}/" | while read line; do
+     log_info "  ${line}"
+   done
+ 
+-  # Cleanup
+-  rm -rf "${TEMP_DIR}"
++    # Cleanup
++    rm -rf "${TEMP_DIR}"
+ 
+-  return 0
++    return 0
+ }
+ 
++# Test 13: Uninstall script validation - tests the uninstall.sh script
++test_uninstall_script() {
++    local uninstall_file="${SCRIPT_DIR}/uninstall.sh"
++
++    if [[ ! -f "${uninstall_file}" ]]; then
++        log_error "uninstall.sh not found: ${uninstall_file}"
++        return 1
++    fi
++
++    # Syntax check
++    if ! bash -n "${uninstall_file}"; then
++        log_error "uninstall.sh has syntax errors"
++        return 1
++    fi
++
++    # Test help flag
++    if ! bash "${uninstall_file}" --help >/dev/null 2>&1; then
++        log_error "uninstall.sh --help failed"
++        return 1
++    fi
++
++    # Test version flag
++    if ! bash "${uninstall_file}" --version >/dev/null 2>&1; then
++        log_error "uninstall.sh --version failed"
++        return 1
++    fi
++
++    # Test dry-run mode (force flag to skip confirmation)
++    if ! bash "${uninstall_file}" --dry-run -f java >/dev/null 2>&1; then
++        log_error "uninstall.sh --dry-run failed"
++        return 1
++    fi
++
++    log_success "Uninstall script validation passed"
++    return 0
++}
++
+ # Main test execution
+ main() {
+     log_info "========================================"
+     log_info "Big Data Installer Test Suite"
+
+
+← Edit ../bigdata_env/tests/run-tests.sh
+Index: /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
++++ /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
+@@ -582,11 +582,12 @@
+ run_test "Status Check Script" test_status_check_script
+  run_test "Config Templates" test_config_templates
+  run_test "Get Config Value Function" test_get_config_value
+  run_test "Functional Dry-Run Validation" test_functional_dry_run
+- run_test "Config File Generation" test_config_generation
++   run_test "Config File Generation" test_config_generation
++   run_test "Uninstall Script Validation" test_uninstall_script
+ 
+- # Summary
++   # Summary
+    log_info "========================================"
+    log_info "Test Summary"
+    log_info "========================================"
+    log_info "Total:  ${TESTS_TOTAL}"
+
+
+← Edit ../bigdata_env/tests/run-tests.sh
+Index: /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
+===================================================================
+--- /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
++++ /home/tian/clawdbot/work/bigdata_env/tests/run-tests.sh
+@@ -632,8 +632,9 @@
+   9. Config Templates - Checks configuration template completeness
+   10. Get Config Value Function - Tests YAML parsing function
+   11. Functional Dry-Run Validation - Tests actual installation flow logic
+   12. Config File Generation - Tests actual XML/YAML/config file generation
++  13. Uninstall Script Validation - Tests uninstall.sh functionality
+ 
+ Examples:
+   $(basename "$0")              # Run all tests
+ 
+
+

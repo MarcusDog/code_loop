@@ -1,0 +1,37 @@
+[0m
+> build · moonshotai/kimi-k2.5
+[0m
+[0m$ [0mls -la /home/tian/clawdbot/work/bigdata_env/
+total 40
+drwxrwxr-x  6 tian tian 4096 Mar  1 20:12 .
+drwxr-xr-x 13 tian tian 4096 Mar  1 16:22 ..
+-rw-r--r--  1 tian tian 4296 Mar  1 20:07 common.sh
+drwxr-xr-x  2 tian tian 4096 Mar  1 20:14 config
+-rw-r--r--  1 tian tian 6018 Mar  1 20:05 install.sh
+drwxr-xr-x  2 tian tian 4096 Mar  1 20:12 logs
+drwxr-xr-x  2 tian tian 4096 Mar  1 20:22 modules
+drwxr-xr-x  2 tian tian 4096 Mar  1 20:12 scripts
+[0m
+[0m→ [0mRead ../bigdata_env/install.sh
+[0m→ [0mRead ../bigdata_env/common.sh
+[0m
+[0m$ [0mls -la /home/tian/clawdbot/work/bigdata_env/modules/
+total 16
+drwxr-xr-x 2 tian tian 4096 Mar  1 20:22 .
+drwxrwxr-x 6 tian tian 4096 Mar  1 20:12 ..
+-rw-r--r-- 1 tian tian 6567 Mar  1 20:22 java.sh
+[0m
+[0m→ [0mRead ../bigdata_env/modules/java.sh
+[0m
+[0m$ [0mls -la /home/tian/clawdbot/work/bigdata_env/modules/
+total 16
+drwxr-xr-x 2 tian tian 4096 Mar  1 20:22 .
+drwxrwxr-x 6 tian tian 4096 Mar  1 20:12 ..
+-rw-r--r-- 1 tian tian 6567 Mar  1 20:22 java.sh
+[0m
+[0m$ [0mls -la /home/tian/clawdbot/work/bigdata_env/config/
+total 12
+drwxr-xr-x 2 tian tian 4096 Mar  1 20:14 .
+drwxrwxr-x 6 tian tian 4096 Mar  1 20:12 ..
+-rw-r--r-- 1 tian tian 3938 Mar  1 20:14 components.yaml
+[0m

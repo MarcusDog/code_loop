@@ -1,0 +1,21 @@
+bash,1358325 ./code-loop -R 20260301_194334_nkwx --dashboard
+  `-python3,1358331 - nvidia/moonshotai/kimi-k2.5 ...
+      `-opencode,1358332 run -m nvidia/moonshotai/kimi-k2.5 -f ...
+          |-{opencode},1358344
+          |-{opencode},1358345
+          |-{opencode},1358346
+          |-{opencode},1358361
+          |-{opencode},1358364
+          |-{opencode},1358380
+          |-{opencode},1358381
+          |-{opencode},1358384
+          |-{opencode},1358385
+          |-{opencode},1358386
+          |-{opencode},1369980
+          |-{opencode},1369981
+          |-{opencode},1369982
+          |-{opencode},1369983
+          |-{opencode},1369984
+          |-{opencode},1369985
+          |-{opencode},1369986
+          `-{opencode},1369987

@@ -1,0 +1,8 @@
+[2026-03-01 17:15:19] [INIT] Session started
+[2026-03-01 17:15:19] [INIT] RUN_ID: 20260301_171519_mh3w
+[2026-03-01 17:15:19] [INIT] ENGINE: opencode
+[2026-03-01 17:15:19] [INIT] WORKDIR: /home/tian/clawdbot/work/bigdata_env
+[2026-03-01 17:15:19] [INIT] ITERATION_MODEL: nvidia/z-ai/glm5
+[2026-03-01 17:15:19] [INIT] REVIEW_MODEL: nvidia/moonshotai/kimi-k2.5
+[2026-03-01 17:15:21] [DASHBOARD] 仪表盘已在端口 8765 启动
+[2026-03-01 17:15:21] [SPEC] 进入 SPEC 门控阶段

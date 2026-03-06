@@ -1,0 +1,2 @@
+    PID    PPID STAT %CPU %MEM     ELAPSED COMMAND
+ 853338  853336 Sl    3.9  3.4       06:00 opencode run -m nvidia/moonshotai/kimi-k2.5 -f /home/tian/clawdbot/work/code_loop/runs/20260301_194334_nkwx/.arch_prompt_temp.md -- 请阅读附件中的 SPEC，生成详细的系统架构文档
