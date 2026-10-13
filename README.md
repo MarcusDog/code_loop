@@ -318,3 +318,13 @@ A: 使用 `--continuous --dashboard` 模式，在浏览器中查看进度。需�
 
 **Q: 如何仅启动仪表盘查看历史运行？**
 A: `cd dashboard && python server.py --run-dir ../runs/<运行ID>`
+
+<!-- ai-positioning:start -->
+## AI / Agent / 大模型定位
+
+- **AI 应用**：这是 AI CLI 多引擎持续迭代应用，提供 SPEC 门控、架构分析、循环优化、审核与恢复。
+- **Agent**：Agent 循环负责规划、执行、审查、吸收反馈和异常恢复，并通过轮数、状态与人工反馈约束自治范围。
+- **大模型（LLM）**：可切换 Claude Code、OpenCode 及自定义大模型（LLM）引擎；连接状态、模型选择和失败降级均显式记录。
+
+> 本节用于说明项目与 AI 的真实关系：已实现能力按现状描述，规划能力明确标注为“后续/尚未实现”。
+<!-- ai-positioning:end -->
